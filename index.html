@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notes CPI</title>
+<meta name="description" content="Calcule tes moyennes d’UE et d’EC, suis tes ECTS et tes dettes.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes CPI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study companion, calm and friendly (Papillon-like)
+   IDEA a school grade booklet that lives in your pocket: UE > EC > DS
+   PICTURE the general average curve with the big number at the top
+   COLOUR pure white ground, soft blue-grey cards, light sky blue accent, pastel tint per UE
+   TYPE Figtree for everything, heavy weights for numbers
+   LAYOUT phone: header, search, curve card, recent cards, UE list; Mac: curve column left, UE list right */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1118);--card:light-dark(#f3f7fb,#151d28);--card2:light-dark(#ffffff,#1b2533);--ink:light-dark(#0f1b2a,#eef3f8);--mut:light-dark(#6b7a8c,#8f9db0);--line:light-dark(#e3eaf2,#243042);--acc:light-dark(#2b9be6,#5cb8f2);--accs:light-dark(#e6f3fd,#14304a);--bad:light-dark(#d9463b,#ff7b70);--bads:light-dark(#fdecea,#3a1a19)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+html:root[data-mode=light]{color-scheme:light}
+html:root[data-mode=dark]{color-scheme:dark}
+body{zoom:var(--z,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:6px 0 14px}
+.top h1{margin:0;text-align:center;font-size:19px;font-weight:700}
+.round{width:46px;height:46px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:26px;font-weight:600;color:var(--acc)}
+.seg{display:flex;background:var(--card);border-radius:999px;padding:4px;gap:2px}
+.seg button{height:38px;padding:0 14px;border-radius:999px;font-weight:700;font-size:15px;color:var(--mut)}
+.seg button[aria-selected=true]{background:var(--card2);color:var(--acc);box-shadow:0 1px 4px rgb(0 0 0/.08)}
+.search{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:0 14px;height:48px;margin-bottom:16px}
+.search svg{flex:none;color:var(--mut)}
+.search input{flex:1;border:0;background:none;outline:0;font-size:16px;height:100%}
+.search input::placeholder{color:var(--mut)}
+.grid{display:grid;gap:18px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}.left{position:sticky;top:14px}}
+.card{background:var(--card);border-radius:24px}
+.hero{border-radius:24px;padding:16px 18px 18px;background:var(--card2);border:1px solid var(--line);box-shadow:0 6px 24px rgb(20 60 110/.06)}
+.fig{position:relative;height:150px;margin:0 -6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.big{font-size:clamp(44px,11vw,56px);font-weight:800;color:var(--acc);letter-spacing:-.02em;line-height:1;margin-top:8px;font-variant-numeric:tabular-nums}
+.big small{font-size:20px;font-weight:700;letter-spacing:0}
+.lbl{font-weight:700;font-size:17px;margin-top:6px}
+.sub{color:var(--mut);font-size:14px;margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kpi{background:var(--card);border-radius:16px;padding:10px 12px}
+.kpi b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
+.recent{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+.recent::-webkit-scrollbar{display:none}
+.rc{flex:none;width:200px;scroll-snap-align:start;text-align:left;border-radius:22px;padding:14px;background:light-dark(hsl(var(--h) 85% 96%),hsl(var(--h) 30% 16%));border:1px solid light-dark(hsl(var(--h) 60% 90%),hsl(var(--h) 30% 24%))}
+.rc .s{font-size:13px;color:light-dark(hsl(var(--h) 35% 42%),hsl(var(--h) 45% 75%));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .t{font-weight:700;color:light-dark(hsl(var(--h) 50% 28%),hsl(var(--h) 60% 85%));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.rc .d{font-size:13px;color:var(--mut)}
+.rc .v{font-size:26px;font-weight:800;margin-top:8px;color:light-dark(hsl(var(--h) 50% 28%),hsl(var(--h) 60% 85%))}
+.rc .v small,.avg small,.gv small{font-size:13px;font-weight:600;opacity:.7}
+.empty{color:var(--mut);font-size:15px;padding:18px;background:var(--card);border-radius:20px}
+.ue{margin-bottom:22px}
+.ueh{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;padding:4px 4px 10px}
+.emo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:light-dark(hsl(var(--h) 85% 94%),hsl(var(--h) 30% 20%))}
+.uet b{display:block;font-weight:700;font-size:16px;line-height:1.25}
+.uet small{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--mut);font-size:13px;margin-top:3px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:12px;white-space:nowrap}
+.pill.ok{background:var(--accs);color:var(--acc)}
+.pill.debt{background:var(--bads);color:var(--bad)}
+.pill.wait{background:var(--card);color:var(--mut)}
+.avg{font-size:22px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.low{color:var(--bad)}
+.ecs{overflow:hidden}
+.ec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:14px 16px;border-top:1px solid var(--line)}
+.ec:first-child{border-top:0}
+.ec:hover,.ueh:hover{background:light-dark(rgb(0 0 0/.02),rgb(255 255 255/.03))}
+.ec b{font-weight:700;display:block}
+.ec small{color:var(--mut);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chip{font-size:13px;padding:2px 8px;border-radius:8px;background:var(--card2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.low{background:var(--bads)}
+.eca{font-size:18px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.foot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;color:var(--mut);font-size:13px;margin-top:26px;padding:0 4px}
+.foot button{color:var(--acc);font-weight:700;font-size:14px;min-height:44px}
+.ov{position:fixed;inset:0;background:rgb(10 20 35/.35);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s;z-index:10}
+.ov.on{opacity:1}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92svh;overflow:auto;border-radius:26px 26px 0 0;padding:18px 18px max(22px,env(safe-area-inset-bottom));transform:translateY(24px);transition:transform .2s}
+.ov.on .sheet{transform:none}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:26px}}
+.sh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.sh h3{margin:0;font-size:22px;line-height:1.15}
+.sh p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.x{color:var(--acc);font-weight:700;min-height:44px;padding:0 4px}
+form label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:12px}
+form input,form select{display:block;width:100%;height:48px;margin-top:5px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;color:var(--ink)}
+form input:focus,form select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.primary{width:100%;height:50px;border-radius:16px;background:var(--acc);color:#fff;font-weight:700;font-size:16px;margin-top:6px}
+.danger{width:100%;height:48px;border-radius:16px;color:var(--bad);font-weight:700;margin-top:8px;background:var(--bads)}
+.err{color:var(--bad);font-size:14px;min-height:1em;margin:0 0 6px}
+.gl{border-radius:18px;overflow:hidden;margin:12px 0}
+.gr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;padding:12px 14px;border-top:1px solid var(--line)}
+.gr:first-child{border-top:0}
+.gr small{color:var(--mut);font-size:13px}
+.gv{font-weight:800;font-size:18px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.bar i.low{background:var(--bad)}
+.note{background:var(--accs);border-radius:16px;padding:12px 14px;font-size:15px;margin:12px 0}
+.note.bad{background:var(--bads)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:9px 6px;border-top:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600;border-top:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inl{display:flex;gap:8px;align-items:flex-end}
+.inl label{flex:1;margin:0}
+.inl button{height:48px;padding:0 16px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700}
+.inl button.ghost{background:var(--card);color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 16px;display:flex;gap:14px;align-items:center;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
+.toast button{color:var(--acc);font-weight:800;min-height:36px}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;box-shadow:0 8px 24px rgb(43 155 230/.4);display:grid;place-items:center;z-index:5}
+svg text{font:600 12px Figtree,sans-serif;fill:var(--mut)}
+@media(min-width:900px){.fab{display:none}}
+@media(max-width:899px){#addTop{display:none}}
+.acts{display:flex;gap:8px;justify-self:end}
+.round svg{width:22px;height:22px}
+.opt{display:flex;background:var(--card);border-radius:16px;padding:4px;gap:4px;margin:8px 0 18px}
+.opt button{flex:1;font-size:15px;min-height:44px;border-radius:12px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px}
+.opt button[aria-pressed=true]{background:var(--card2);color:var(--acc);box-shadow:0 1px 4px rgb(0 0 0/.08)}
+.opt .aa{font-weight:800;line-height:1}
+.opt small{font-size:12px;font-weight:600;line-height:1.2;text-align:center}
+.sl{font-size:14px;font-weight:600;color:var(--mut)}
+.prev{background:var(--card);border-radius:18px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.prev b{display:block}
+.prev small{color:var(--mut);font-size:13px}
+@media(prefers-reduced-motion:reduce){.ov,.sheet{transition:none}}
+
+.boot{min-height:60vh;display:grid;place-items:center;color:var(--mut);text-align:center;padding:24px}
+.auth{max-width:420px;margin:0 auto;padding:max(40px,env(safe-area-inset-top)) 20px 40px}
+.logo{width:72px;height:72px;border-radius:20px;background:linear-gradient(160deg,#5cc0f5,#2b9be6);display:grid;place-items:center;margin-bottom:18px;box-shadow:0 10px 30px rgb(43 155 230/.3)}
+.auth h1{font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.auth .lead{color:var(--mut);margin:0 0 24px}
+.auth h2{margin:0 0 14px;font-size:20px}
+.link{color:var(--acc);font-weight:600;min-height:44px;font-size:15px}
+.link b{font-weight:800}
+.alinks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:10px}
+textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font:14px/1.4 ui-monospace,monospace;color:var(--ink);margin:4px 0 8px}
+.ghostb{background:var(--card);color:var(--ink)}
+.opt button:disabled{opacity:.45;cursor:default}
+.demo{background:var(--accs);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="boot" id="boot">Chargement…</div>
+
+<section class="auth" id="auth" hidden>
+  <div class="logo"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 28c5-12 9-14 13-8s9 4 17-12"/><circle cx="35" cy="8" r="2.5" fill="#fff"/></svg></div>
+  <h1>Notes CPI</h1>
+  <p class="lead">Tes moyennes d’UE et d’EC, tes ECTS et tes dettes, sur tous tes appareils.</p>
+  <form class="card" id="a-form" novalidate style="padding:20px">
+    <h2 id="a-title">Connexion</h2>
+    <div id="a-up" hidden>
+      <label>Prénom<input id="a-name" autocomplete="given-name" maxlength="40"></label>
+      <label>Formation<select id="a-prog"></select></label>
+    </div>
+    <label>E-mail<input id="a-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off"></label>
+    <label>Mot de passe<input id="a-pw" type="password" autocomplete="current-password" minlength="6"></label>
+    <p class="err" id="a-err"></p>
+    <button class="primary" id="a-go">Se connecter</button>
+    <div class="alinks"><button type="button" class="link" id="a-sw"></button><button type="button" class="link" id="a-forgot">Mot de passe oublié ?</button></div>
+  </form>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div class="seg" role="tablist" aria-label="Semestre"></div>
+    <h1>Notes</h1>
+    <div class="acts"><button class="round" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="round" id="addTop" aria-label="Ajouter une note">+</button></div>
+  </header>
+  <div class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Rechercher une matière ou une note…" autocomplete="off">
+  </div>
+  <main class="grid">
+    <section class="left">
+      <div class="hero">
+        <div class="fig"><svg id="chart" aria-label="Évolution de la moyenne générale"></svg></div>
+        <div class="big"><span id="gavg">–</span><small>/20</small></div>
+        <div class="lbl" id="glbl">Moyenne générale</div>
+        <div class="sub" id="gsub"></div>
+        <div class="kpis" id="kpis"></div>
+      </div>
+      <h2>Dernières notes</h2>
+      <div class="recent" id="recent"></div>
+    </section>
+    <section class="right" id="ues"></section>
+  </main>
+  <footer class="foot"><span id="sync"></span></footer>
+</div>
+<button class="fab" id="fab" aria-label="Ajouter une note" hidden>+</button>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script type="module">
+/* ====== CONFIGURATION FIREBASE : remplace ce bloc par celui de ta console Firebase ====== */
+const FIREBASE = {
+  apiKey: "AIzaSyCIBqZVrEr2jJ8xPEC08qnvRnKCk1TiSw4",
+  authDomain: "notes-cpi.firebaseapp.com",
+  projectId: "notes-cpi",
+  storageBucket: "notes-cpi.firebasestorage.app",
+  messagingSenderId: "371477778156",
+  appId: "1:371477778156:web:c22bbf08a08adb594fdfc9"
+};
+/* ======================================================================================= */
+const DEMO=!/^AIza/.test(FIREBASE.apiKey);
+
+const PRO='L’ingénieur dans son environnement professionnel';
+const CPI1_SEMS={1:[
+ {id:'10',n:'Mathématiques – Informatique I',ects:6,tp:false,e:'📐',h:212,ecs:[{id:'101',n:'Mathématiques I',c:2},{id:'102',n:'Pix I',c:1}]},
+ {id:'11',n:'Physique I',ects:4,tp:false,e:'⚛️',h:262,ecs:[{id:'111',n:'Outils et prérequis pour la physique',c:1},{id:'112',n:'Mécanique I',c:1}]},
+ {id:'12',n:'Chimie I',ects:5,tp:true,e:'🧪',h:28,ecs:[{id:'121',n:'Chimie générale I',c:2},{id:'122',n:'Chimie organique I',c:1}]},
+ {id:'13',n:'Biologie Biochimie Microbiologie I',ects:3,tp:true,e:'🔬',h:150,ecs:[{id:'131',n:'Biologie cellulaire I',c:1}]},
+ {id:'14',n:'Biologie Biochimie Microbiologie II',ects:4,tp:true,e:'🧬',h:335,ecs:[{id:'141',n:'Biologie moléculaire I',c:1},{id:'142',n:'Biologie cellulaire II',c:1}]},
+ {id:'15',n:PRO+' I',ects:4,tp:false,e:'🌍',h:188,ecs:[{id:'151',n:'LV1 Anglais',c:2},{id:'152',n:'LV2 Espagnol',c:2},{id:'153',n:'Techniques d’expression écrite et orale',c:2},{id:'154',n:'Éducation physique et sportive',c:1}]},
+ {id:'16',n:PRO+' II',ects:1,tp:false,e:'🤝',h:45,ecs:[{id:'161',n:'Engagement au service de la communauté',c:1}]},
+ {id:'17',n:PRO+' III',ects:3,tp:false,e:'🎓',h:290,ecs:[{id:'171',n:'Enseignement d’ouverture (dont projet)',c:1}]}],
+2:[
+ {id:'20',n:'Mathématiques – Informatique II',ects:3,tp:false,e:'📐',h:212,ecs:[{id:'201',n:'Mathématiques II',c:2},{id:'202',n:'Pix II',c:1}]},
+ {id:'21',n:'Physique II',ects:5,tp:false,e:'⚛️',h:262,ecs:[{id:'211',n:'Mécanique II',c:1},{id:'212',n:'Thermodynamique I',c:1}]},
+ {id:'22',n:'Chimie II',ects:4,tp:true,e:'🧪',h:28,ecs:[{id:'221',n:'Chimie générale II',c:1},{id:'222',n:'Chimie analytique I',c:1}]},
+ {id:'23',n:'Biologie Biochimie Microbiologie III',ects:3,tp:true,e:'🔬',h:150,ecs:[{id:'231',n:'Biologie moléculaire II',c:1}]},
+ {id:'24',n:'Biologie Biochimie Microbiologie IV',ects:5,tp:true,e:'🧬',h:335,ecs:[{id:'241',n:'Physiologie I',c:1},{id:'242',n:'Microbiologie I',c:1}]},
+ {id:'25',n:PRO+' IV',ects:4,tp:false,e:'🌍',h:188,ecs:[{id:'251',n:'LV1 Anglais',c:2},{id:'252',n:'LV2 Espagnol',c:2},{id:'253',n:'Techniques d’expression écrite et orale',c:2},{id:'254',n:'Éducation physique et sportive',c:1}]},
+ {id:'26',n:PRO+' V',ects:6,tp:false,e:'🎓',h:290,ecs:[{id:'261',n:'Enseignement d’ouverture (projet)',c:1}]}]};
+/* Pour ajouter CPI2 : remplis CPI2_SEMS sur le même modèle (semestres 3 et 4), puis passe ready à true. */
+const CPI2_SEMS={3:[],4:[]};
+const PROGRAMS={
+ CPI1:{label:'CPI 1',ready:true,sems:CPI1_SEMS,names:{1:'S1',2:'S2'}},
+ CPI2:{label:'CPI 2',ready:false,sems:CPI2_SEMS,names:{3:'S3',4:'S4'}}};
+let SEMS=CPI1_SEMS;
+const EC={},UE={};
+for(const [pk,p] of Object.entries(PROGRAMS))for(const s in p.sems)for(const ue of p.sems[s]){ue.sem=+s;ue.prog=pk;UE[ue.id]=ue;for(const ec of ue.ecs)EC[ec.id]={...ec,ue,sem:+s}}
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>v==null?'–':(Math.round(v*100)/100).toFixed(2).replace('.',',');
+const fnum=v=>String(Math.round(v*100)/100).replace('.',',');
+const num=s=>{const v=parseFloat(String(s).trim().replace(',','.'));return isFinite(v)?v:NaN};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{try{return new Date(s+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})}catch(e){return s}};
+const rel=s=>{const d=Math.round((new Date(today()+'T12:00')-new Date(s+'T12:00'))/864e5);return d<=0?'aujourd’hui':d==1?'hier':d<31?'il y a '+d+' j':fdate(s)};
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v]))});
+let state=clean({});
+const m=new Date().getMonth();
+let cur=1;
+function setProgram(){
+  const p=PROGRAMS[state.program];SEMS=p.sems;
+  const keys=Object.keys(p.sems).map(Number);
+  if(!keys.includes(cur)){const saved=ls.get('cpi-sem-'+state.program);cur=keys.includes(saved)?saved:((m>=7||m===0)?keys[0]:keys[1])}
+  document.querySelector('.seg').innerHTML=keys.map(k=>`<button role="tab" data-s="${k}" aria-selected="${k===cur}">${p.names[k]}</button>`).join('');
+}
+let query='',lastEc=null,chartPts=[];
+const newIds=new Set();
+
+const ecAvg=(id,gs)=>{let s=0,c=0;for(const g of gs)if(g.ec===id){s+=g.n/g.s*20*g.c;c+=g.c}return c?s/c:null};
+const ueAvg=(ue,gs,useR=true)=>{if(useR&&!ue.tp&&state.ratt[ue.id]!=null)return state.ratt[ue.id];let s=0,c=0;for(const ec of ue.ecs){const a=ecAvg(ec.id,gs);if(a!=null){s+=a*ec.c;c+=ec.c}}return c?s/c:null};
+const semAvg=(sem,gs,useR=true)=>{let s=0,c=0;for(const ue of SEMS[sem]){const a=ueAvg(ue,gs,useR);if(a!=null){s+=a*ue.ects;c+=ue.ects}}return c?s/c:null};
+const semGrades=s=>state.grades.filter(g=>EC[g.ec]&&EC[g.ec].sem==s);
+const byDate=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.at||0)-(b.at||0);
+const status=a=>a==null?['wait','En attente']:a>=10?['ok','Acquise']:['debt','Dette'];
+
+function render(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s==cur));
+  const gs=semGrades(cur),ues=SEMS[cur];
+  const avg=semAvg(cur,gs);
+  $('gavg').textContent=fmt(avg);
+  $('gavg').classList.toggle('low',avg!=null&&avg<10);
+  $('glbl').textContent='Moyenne générale · '+PROGRAMS[state.program].label+' · '+PROGRAMS[state.program].names[cur];
+  let ects=0,okN=0,debt=0,started=0;
+  for(const ue of ues){const a=ueAvg(ue,gs);if(a==null)continue;started++;if(a>=10){ects+=ue.ects;okN++}else debt++}
+  $('gsub').textContent=gs.length?'Pondérée par les crédits ECTS de chaque UE':'Ajoute ta première note avec le bouton +';
+  $('kpis').innerHTML=`<div class="kpi"><b>${ects}/${ues.reduce((t,u)=>t+u.ects,0)}</b><span>ECTS acquis</span></div><div class="kpi"><b>${okN}/${ues.length}</b><span>UE validées</span></div><div class="kpi"><b class="${debt?'low':''}">${debt}</b><span>${debt>1?'UE en dette':'UE en dette'}</span></div>`;
+  const sorted=gs.slice().sort(byDate);
+  chartPts=sorted.map((g,i)=>semAvg(cur,sorted.slice(0,i+1),false));
+  draw();
+  const rec=sorted.slice().reverse().slice(0,10);
+  $('recent').innerHTML=rec.length?rec.map(g=>{const ec=EC[g.ec];return `<button class="rc" data-g="${esc(g.id)}" style="--h:${ec.ue.h}"><div class="s">${ec.ue.e} ${esc(ec.n)}</div><div class="t">${esc(g.t)}</div><div class="d">${esc(rel(g.d))}</div><div class="v">${fnum(g.n)}<small>/${fnum(g.s)}</small></div></button>`}).join(''):'<div class="empty">Aucune note pour ce semestre. Appuie sur + pour ajouter ton premier DS.</div>';
+  const q=norm(query.trim());
+  let out='';
+  for(const ue of ues){
+    const ueHit=!q||norm(ue.n+' ue '+ue.id).includes(q);
+    const ecs=ue.ecs.filter(ec=>ueHit||norm(ec.n+' '+ec.id).includes(q)||gs.some(g=>g.ec===ec.id&&norm(g.t).includes(q)));
+    if(!ecs.length)continue;
+    const a=ueAvg(ue,gs),[sc,sl]=status(a),hasR=!ue.tp&&state.ratt[ue.id]!=null;
+    out+=`<section class="ue" style="--h:${ue.h}"><button class="ueh" data-ue="${ue.id}"><span class="emo">${ue.e}</span><span class="uet"><b>${esc(ue.n)}</b><small>UE ${ue.id} <span class="pill ${sc}">${sl} · ${ue.ects} ECTS</span>${hasR?'<span class="pill wait">après rattrapage</span>':''}</small></span><span class="avg ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></span></button><div class="card ecs">`;
+    for(const ec of ecs){
+      const eg=gs.filter(g=>g.ec===ec.id).sort(byDate),ea=ecAvg(ec.id,gs);
+      out+=`<button class="ec" data-ec="${ec.id}"><span><b>${esc(ec.n)}</b><small>EC ${ec.id} · coef ${ec.c} · ${eg.length?eg.length+(eg.length>1?' notes':' note'):'aucune note'}</small>${eg.length?`<span class="chips">${eg.map(g=>`<span class="chip ${g.n/g.s*20<10?'low':''}">${esc(g.t)} · ${fnum(g.n)}${g.s!=20?'/'+fnum(g.s):''}</span>`).join('')}</span>`:''}</span><span class="eca ${ea!=null&&ea<10?'low':''}">${fmt(ea)}</span></button>`;
+    }
+    out+='</div></section>';
+  }
+  $('ues').innerHTML=out||'<div class="empty">Rien ne correspond à ta recherche.</div>';
+}
+
+const svg=$('chart');
+function smooth(P){let d=`M${P[0][0]},${P[0][1]}`;for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],c=P[i+1],e=P[i+2]||c;d+=` C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}return d}
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const p=chartPts,L=30,R=14,T=12,B=12;
+  if(p.length<2){svg.innerHTML=`<path d="M${L},${H*.62} C${W*.3},${H*.62} ${W*.5},${H*.4} ${W-R},${H*.45}" fill="none" stroke="var(--line)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/><text x="${W/2}" y="${H*.25}" text-anchor="middle">${p.length?'Ta courbe apparaîtra dès la 2ᵉ note':'Ta moyenne évoluera ici'}</text>`;return}
+  const lo=Math.max(0,Math.floor(Math.min(...p,10)-1)),hi=Math.min(20,Math.ceil(Math.max(...p,10)+1));
+  const x=i=>L+i*(W-L-R)/(p.length-1),y=v=>T+(hi-v)/(hi-lo||1)*(H-T-B);
+  const P=p.map((v,i)=>[x(i),y(v)]),d=smooth(P),last=P[P.length-1];
+  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><line x1="${L}" x2="${W-R}" y1="${y(10)}" y2="${y(10)}" stroke="var(--bad)" stroke-opacity=".45" stroke-dasharray="4 5"/><text x="${L-8}" y="${y(10)+4}" text-anchor="end">10</text><text x="${L-8}" y="${y(hi)+8}" text-anchor="end">${hi}</text><path d="${d} L${last[0]},${H} L${P[0][0]},${H} Z" fill="url(#ga)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="8" fill="var(--acc)" stroke="var(--card2)" stroke-width="3.5"/>`;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+const ov=$('ov'),sheet=$('sheet');
+function openSheet(html){sheet.innerHTML=html;ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'))}
+function closeSheet(){ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on')){ov.hidden=true;sheet.innerHTML=''}},200)}
+ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-close]'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)closeSheet()});
+
+function gradeForm(g,presetEc){
+  const isNew=!g;
+  const sem=g?EC[g.ec].sem:cur;
+  const ecId=g?g.ec:(presetEc||(lastEc&&EC[lastEc]&&EC[lastEc].sem==sem?lastEc:SEMS[sem][0].ecs[0].id));
+  const opts=SEMS[sem].map(ue=>`<optgroup label="UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('');
+  openSheet(`<div class="sh"><div><h3>${isNew?'Nouvelle note':'Modifier la note'}</h3><p>${PROGRAMS[state.program].label} · ${PROGRAMS[state.program].names[sem]}</p></div><button class="x" data-close>Fermer</button></div>
+  <form id="gf" novalidate><label>Matière (EC)<select id="f-ec">${opts}</select></label>
+  <label>Intitulé<input id="f-t" maxlength="40" placeholder="DS 1" value="${g?esc(g.t):''}"></label>
+  <div class="row3"><label>Note<input id="f-n" inputmode="decimal" placeholder="14,5" value="${g?fnum(g.n):''}"></label><label>Sur<input id="f-s" inputmode="decimal" value="${g?fnum(g.s):20}"></label><label>Coef du DS<input id="f-c" inputmode="decimal" value="${g?fnum(g.c):1}"></label></div>
+  <label>Date<input id="f-d" type="date" value="${g?esc(g.d):today()}"></label>
+  <p class="err" id="f-err"></p><button class="primary">Enregistrer</button>${isNew?'':'<button type="button" class="danger" id="f-del">Supprimer cette note</button>'}</form>`);
+  $('gf').addEventListener('submit',e=>{
+    e.preventDefault();
+    const ec=$('f-ec').value,n=num($('f-n').value),s=num($('f-s').value),c=num($('f-c').value),d=$('f-d').value||today();
+    let t=$('f-t').value.trim();
+    const err=!isFinite(n)?'Entre ta note.':!(s>0)?'Le barème doit être supérieur à 0.':n<0||n>s?'La note doit être entre 0 et '+fnum(s)+'.':!(c>=0)?'Le coefficient doit être positif.':'';
+    if(err){$('f-err').textContent=err;return}
+    if(!t)t='DS '+(state.grades.filter(x=>x.ec===ec&&(!g||x.id!==g.id)).length+1);
+    lastEc=ec;
+    if(isNew){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);newIds.add(id);state.grades.push({id,ec,t,n,s,c,d,at:Date.now()});toast('Note ajoutée en '+EC[ec].n)}
+    else{Object.assign(state.grades.find(x=>x.id===g.id),{ec,t,n,s,c,d});toast('Note modifiée')}
+    commit();closeSheet();
+  });
+  if(!isNew)$('f-del').addEventListener('click',()=>{
+    const i=state.grades.findIndex(x=>x.id===g.id);if(i<0)return;
+    const [rm]=state.grades.splice(i,1);commit();closeSheet();
+    toast('Note supprimée',()=>{state.grades.push(rm);commit()});
+  });
+}
+
+function needed(ec){
+  const ue=EC[ec].ue;
+  if(!ue.tp&&state.ratt[ue.id]!=null)return null;
+  const gs=semGrades(ue.sem),f=x=>ueAvg(ue,gs.concat([{ec,n:x,s:20,c:1}]),false);
+  if(f(0)>=10)return 'Même avec 0 au prochain DS de cet EC, ton UE resterait à 10 ou plus.';
+  if(f(20)<10)return 'Même un 20/20 au prochain DS de cet EC ne suffirait pas à remonter l’UE à 10. Il faudra compter sur les autres EC.';
+  let a=0,b=20;for(let i=0;i<30;i++){const mid=(a+b)/2;f(mid)>=10?b=mid:a=mid}
+  return 'Pour que l’UE atteigne 10, il te faut au moins <b>'+fmt(Math.ceil(b*100-1e-6)/100)+'/20</b> au prochain DS de cet EC (coef 1).';
+}
+
+function ecSheet(id){
+  const ec=EC[id],gs=semGrades(ec.sem),eg=gs.filter(g=>g.ec===id).sort(byDate),a=ecAvg(id,gs),nd=needed(id);
+  openSheet(`<div class="sh"><div><h3>${ec.ue.e} ${esc(ec.n)}</h3><p>UE ${ec.ue.id} · EC ${ec.id} · coef ${ec.c}</p></div><button class="x" data-close>Fermer</button></div>
+  <div class="big ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></div><div class="sub">Moyenne de l’EC (moyenne des DS pondérée par leur coef)</div>
+  ${eg.length?`<div class="card gl">${eg.map(g=>{const v=g.n/g.s*20;return `<button class="gr" data-g="${esc(g.id)}"><span><b>${esc(g.t)}</b><br><small>${esc(fdate(g.d))} · coef ${fnum(g.c)}${g.s!=20?' · '+fmt(v)+'/20':''}</small></span><span class="gv ${v<10?'low':''}">${fnum(g.n)}<small>/${fnum(g.s)}</small></span><span class="bar"><i class="${v<10?'low':''}" style="width:${Math.max(2,v*5)}%"></i></span></button>`}).join('')}</div>`:'<div class="empty" style="margin:12px 0">Aucune note dans cet EC pour l’instant.</div>'}
+  ${nd?`<div class="note">${nd}</div>`:''}
+  <button class="primary" id="ecAdd">Ajouter une note à cet EC</button>`);
+  $('ecAdd').addEventListener('click',()=>gradeForm(null,id));
+}
+
+function ueSheet(id){
+  const ue=UE[id],gs=semGrades(ue.sem),raw=ueAvg(ue,gs,false),a=ueAvg(ue,gs),[sc]=status(a),r=state.ratt[id];
+  const msg=a==null?`Pas encore de note : les ${ue.ects} ECTS seront acquis si la moyenne de l’UE atteint 10.`:a>=10?`Moyenne ≥ 10 : les ${ue.ects} ECTS sont acquis.`:`Moyenne < 10 : les ${ue.ects} ECTS ne sont pas acquis (dette).`;
+  openSheet(`<div class="sh"><div><h3>${ue.e} ${esc(ue.n)}</h3><p>UE ${ue.id} · ${PROGRAMS[ue.prog].names[ue.sem]} · ${ue.ects} ECTS</p></div><button class="x" data-close>Fermer</button></div>
+  <div class="big ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></div><div class="note ${sc==='debt'?'bad':''}">${msg}</div>
+  <div class="card" style="padding:4px 12px"><table><thead><tr><th>EC</th><th class="n">Coef</th><th class="n">Moyenne</th></tr></thead><tbody>${ue.ecs.map(ec=>{const v=ecAvg(ec.id,gs);return `<tr><td>${esc(ec.n)}</td><td class="n">${ec.c}</td><td class="n ${v!=null&&v<10?'low':''}">${fmt(v)}</td></tr>`}).join('')}<tr><td><b>Session 1</b></td><td></td><td class="n"><b>${fmt(raw)}</b></td></tr></tbody></table></div>
+  <h2>Rattrapage</h2>
+  ${ue.tp?'<div class="empty">Pas de session 2 pour cette UE, car elle comporte des TP.</div>':`<form id="rf" novalidate><div class="inl"><label>Note de session 2 (remplace la moyenne de l’UE)<input id="r-n" inputmode="decimal" placeholder="Ex. 11,5" value="${r!=null?fnum(r):''}"></label><button>OK</button>${r!=null?'<button type="button" class="ghost" id="r-x">Retirer</button>':''}</div><p class="err" id="r-err"></p></form>`}`);
+  if(!ue.tp){
+    $('rf').addEventListener('submit',e=>{e.preventDefault();const v=num($('r-n').value);if(!(v>=0&&v<=20)){$('r-err').textContent='Entre une note entre 0 et 20.';return}state.ratt[id]=v;commit();ueSheet(id);toast('Rattrapage enregistré')});
+    if(r!=null)$('r-x').addEventListener('click',()=>{delete state.ratt[id];commit();ueSheet(id)});
+  }
+}
+
+const SIZES=[[.9,'Petit'],[1,'Normal'],[1.12,'Grand'],[1.25,'Très grand'],[1.4,'Énorme']];
+const MODES=[['auto','Auto'],['light','Clair'],['dark','Sombre']];
+let prefs=Object.assign({mode:'auto',z:1},ls.get('cpi-prefs')||{});
+function applyPrefs(){
+  const r=document.documentElement;
+  if(prefs.mode==='auto')r.removeAttribute('data-mode');else r.setAttribute('data-mode',prefs.mode);
+  r.style.setProperty('--z',prefs.z);
+  draw();
+}
+applyPrefs();
+
+let tt;
+function toast(msg,undo){
+  const t=$('toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button id="tu">Annuler</button>':''}`;t.hidden=false;
+  if(undo)$('tu').onclick=()=>{undo();t.hidden=true};
+  clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500);
+}
+
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.s;ls.set('cpi-sem-'+state.program,cur);render()});
+$('q').addEventListener('input',e=>{query=e.target.value;render()});
+$('addTop').addEventListener('click',()=>gradeForm());
+$('fab').addEventListener('click',()=>gradeForm());
+$('setBtn').addEventListener('click',()=>setSheet());
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-g]');if(g){const gr=state.grades.find(x=>x.id===g.dataset.g);if(gr)gradeForm(gr);return}
+  const ec=e.target.closest('[data-ec]');if(ec){ecSheet(ec.dataset.ec);return}
+  const ue=e.target.closest('[data-ue]');if(ue)ueSheet(ue.dataset.ue);
+});
+
+
+
+/* ---------- Réglages ---------- */
+let delStep=0;
+function setSheet(){
+  const p=PROGRAMS[state.program];
+  openSheet(`<div class="sh"><div><h3>Réglages</h3><p>${esc(account.email||'')}</p></div><button class="x" data-close>Fermer</button></div>
+  <div class="sl">Formation</div><div class="opt" id="o-prog">${Object.entries(PROGRAMS).map(([k,v])=>`<button data-p="${k}" aria-pressed="${state.program===k}" ${v.ready?'':'disabled'}>${v.label}${v.ready?'':'<small>bientôt</small>'}</button>`).join('')}</div>
+  <div class="sl">Apparence</div><div class="opt" id="o-mode">${MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${prefs.mode===k}">${l}</button>`).join('')}</div>
+  <div class="sl">Taille du texte</div><div class="opt" id="o-z">${SIZES.map(([z,l])=>`<button data-z="${z}" aria-pressed="${prefs.z===z}" aria-label="${l}"><span class="aa" style="font-size:${Math.round(15*z)}px">Aa</span><small>${l}</small></button>`).join('')}</div>
+  <div class="sl">Mes données</div>
+  <div class="opt"><button id="o-exp">Exporter</button><button id="o-imp">Importer</button></div>
+  <input type="file" id="o-file" accept=".json,application/json" hidden>
+  <div id="o-paste" hidden><textarea id="o-txt" rows="4" placeholder="Ou colle ici le texte exporté depuis l’ancienne version"></textarea><button class="primary" id="o-go">Importer ce texte</button></div>
+  <p class="err" id="o-msg"></p>
+  ${DEMO?'':`<button class="primary ghostb" id="o-out">Se déconnecter</button><button class="danger" id="o-del">${delStep?'Confirmer : supprimer définitivement':'Supprimer mon compte et mes notes'}</button>`}
+  <p class="sub" style="margin-top:14px">« Auto » suit le réglage clair ou sombre de ton appareil. Apparence et taille sont propres à chaque appareil.</p>`);
+  $('o-prog').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;state.program=b.dataset.p;setProgram();commit();setSheet()};
+  $('o-mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.mode=b.dataset.m;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
+  $('o-z').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.z=+b.dataset.z;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
+  $('o-exp').onclick=()=>{
+    const blob=new Blob([JSON.stringify({app:'notes-cpi',v:1,program:state.program,grades:state.grades,ratt:state.ratt},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='notes-cpi-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Fichier de sauvegarde créé');
+  };
+  $('o-imp').onclick=()=>{$('o-paste').hidden=false;$('o-file').click()};
+  $('o-file').onchange=async e=>{const f=e.target.files[0];if(f)importText(await f.text())};
+  $('o-go').onclick=()=>importText($('o-txt').value);
+  if(!DEMO){
+    $('o-out').onclick=()=>{closeSheet();fb.A.signOut(fb.auth)};
+    $('o-del').onclick=async()=>{
+      if(!delStep){delStep=1;setSheet();return}
+      delStep=0;
+      try{unsub&&unsub();await fb.F.deleteDoc(ref);await fb.A.deleteUser(fb.auth.currentUser);closeSheet();toast('Compte supprimé')}
+      catch(err){$('o-msg').textContent=err.code==='auth/requires-recent-login'?'Par sécurité, déconnecte-toi, reconnecte-toi, puis recommence.':'Suppression impossible pour le moment. Réessaie plus tard.'}
+    };
+  }
+}
+function importText(txt){
+  let d;try{d=JSON.parse(txt)}catch(e){$('o-msg').textContent='Ce texte ou ce fichier n’est pas une sauvegarde valide.';return}
+  const c=clean({...d,program:d.program||state.program});
+  const have=new Set(state.grades.map(g=>g.id));let n=0;
+  for(const g of c.grades)if(!have.has(g.id)){state.grades.push(g);n++}
+  Object.assign(state.ratt,c.ratt);commit();closeSheet();
+  toast(n?n+(n>1?' notes importées':' note importée'):'Aucune nouvelle note à importer');
+}
+
+/* ---------- Comptes et synchronisation ---------- */
+let fb=null,account={},ref=null,unsub=null,deb=null,pendingProfile=null;
+const setSync=s=>$('sync').textContent=s;
+function commit(){
+  render();
+  if(DEMO){ls.set('cpi-demo',state);return}
+  clearTimeout(deb);deb=setTimeout(()=>{
+    if(!ref)return;
+    fb.F.setDoc(ref,{program:state.program,name:state.name,grades:state.grades,ratt:state.ratt,updated:fb.F.serverTimestamp()})
+      .catch(()=>setSync('Enregistrement impossible : vérifie ta connexion'));
+  },350);
+}
+function show(view){$('auth').hidden=view!=='auth';$('app').hidden=view!=='app';$('fab').hidden=view!=='app';$('boot').hidden=true}
+
+const AUTHERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'Aucun compte avec cet e-mail.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail. Connecte-toi.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/too-many-requests':'Trop de tentatives. Réessaie dans quelques minutes.','auth/network-request-failed':'Pas de connexion Internet.'};
+let mode='in';
+function authView(){
+  const up=mode==='up';
+  $('a-title').textContent=up?'Créer un compte':'Connexion';
+  $('a-up').hidden=!up;$('a-go').textContent=up?'Créer mon compte':'Se connecter';
+  $('a-sw').innerHTML=up?'Déjà un compte ? <b>Se connecter</b>':'Pas encore de compte ? <b>En créer un</b>';
+  $('a-forgot').hidden=up;$('a-pw').autocomplete=up?'new-password':'current-password';$('a-err').textContent='';
+  $('a-prog').innerHTML=Object.entries(PROGRAMS).map(([k,v])=>`<option value="${k}" ${v.ready?'':'disabled'}>${v.label}${v.ready?'':' (bientôt)'}</option>`).join('');
+}
+$('a-sw').onclick=()=>{mode=mode==='in'?'up':'in';authView()};
+$('a-form').onsubmit=async e=>{
+  e.preventDefault();
+  const email=$('a-email').value.trim(),pw=$('a-pw').value;
+  if(!email||!pw){$('a-err').textContent='Entre ton e-mail et ton mot de passe.';return}
+  $('a-go').disabled=true;$('a-err').textContent='';
+  try{
+    if(mode==='up'){pendingProfile={program:$('a-prog').value,name:$('a-name').value.trim()};await fb.A.createUserWithEmailAndPassword(fb.auth,email,pw)}
+    else await fb.A.signInWithEmailAndPassword(fb.auth,email,pw);
+  }catch(err){$('a-err').textContent=AUTHERR[err.code]||'Erreur : '+(err.code||'inconnue')}
+  $('a-go').disabled=false;
+};
+$('a-forgot').onclick=async()=>{
+  const email=$('a-email').value.trim();
+  if(!email){$('a-err').textContent='Entre d’abord ton e-mail ci-dessus.';return}
+  try{await fb.A.sendPasswordResetEmail(fb.auth,email);$('a-err').textContent='';toast('E-mail de réinitialisation envoyé à '+email)}
+  catch(err){$('a-err').textContent=AUTHERR[err.code]||'Envoi impossible.'}
+};
+
+function startUser(u){
+  account={email:u.email};
+  ref=fb.F.doc(fb.db,'users',u.uid);
+  setSync('Synchronisation…');
+  unsub=fb.F.onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+    if(!snap.metadata.hasPendingWrites){
+      if(snap.exists()){state=clean(snap.data())}
+      else if(!snap.metadata.fromCache){state=clean(pendingProfile||{});pendingProfile=null;commit()}
+      setProgram();render();show('app');
+    }
+    setSync(snap.metadata.fromCache?'Hors ligne : tes modifications seront envoyées au retour du réseau':'Synchronisé sur tous tes appareils');
+  },()=>setSync('Synchronisation interrompue. Rouvre l’app.'));
+}
+
+applyPrefs();
+authView();
+if(DEMO){
+  account={email:'Mode démo'};state=clean(ls.get('cpi-demo')||{});setProgram();render();show('app');
+  setSync('Mode démo : Firebase n’est pas encore configuré, les notes restent sur cet appareil.');
+}else{
+  try{
+    const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
+    const [App,A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+    const app=App.initializeApp(FIREBASE);
+    let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
+    fb={A,F,auth:A.getAuth(app),db};
+    A.onAuthStateChanged(fb.auth,u=>{
+      unsub&&unsub();unsub=null;ref=null;
+      if(u)startUser(u);else{state=clean({});show('auth')}
+    });
+  }catch(e){$('boot').textContent='Impossible de charger l’app. Vérifie ta connexion Internet puis rouvre-la.'}
+}
+
+</script>
+</body>
+</html>
