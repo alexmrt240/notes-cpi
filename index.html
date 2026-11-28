@@ -283,10 +283,26 @@ const CPI1_SEMS={1:[
  {id:'25',n:PRO+' IV',ects:4,tp:false,e:'🌍',h:188,ecs:[{id:'251',n:'LV1 Anglais',c:2},{id:'252',n:'LV2 Espagnol',c:2},{id:'253',n:'Techniques d’expression écrite et orale',c:2},{id:'254',n:'Éducation physique et sportive',c:1}]},
  {id:'26',n:PRO+' V',ects:6,tp:false,e:'🎓',h:290,ecs:[{id:'261',n:'Enseignement d’ouverture (projet)',c:1}]}]};
 /* Pour ajouter CPI2 : remplis CPI2_SEMS sur le même modèle (semestres 3 et 4), puis passe ready à true. */
-const CPI2_SEMS={3:[],4:[]};
+const CPI2_SEMS={3:[
+ {id:'30',n:'Mathématiques – Informatique III',ects:3,tp:false,e:'📐',h:212,ecs:[{id:'301',n:'Informatique II',c:1},{id:'302',n:'Algèbre linéaire II',c:2}]},
+ {id:'31',n:'Chimie III',ects:3,tp:true,e:'🧪',h:28,ecs:[{id:'311',n:'Chimie organique II',c:1},{id:'312',n:'Chimie générale III',c:1}]},
+ {id:'32',n:'Physique III',ects:3,tp:false,e:'⚛️',h:262,ecs:[{id:'321',n:'Mécanique des fluides I',c:1},{id:'322',n:'Thermodynamique II',c:1}]},
+ {id:'33',n:'Biologie Biochimie Microbiologie V',ects:4,tp:true,e:'🔬',h:150,ecs:[{id:'331',n:'Biochimie',c:1},{id:'332',n:'Biologie cellulaire III',c:1},{id:'333',n:'Biologie moléculaire III',c:1}]},
+ {id:'34',n:'Biologie Biochimie Microbiologie VI',ects:4,tp:false,e:'🧬',h:335,ecs:[{id:'341',n:'Immunologie I',c:1},{id:'342',n:'Immunologie II',c:1}]},
+ {id:'35',n:'Biologie Biochimie Microbiologie VII',ects:3,tp:true,e:'🦠',h:100,ecs:[{id:'351',n:'Microbiologie II',c:1}]},
+ {id:'36',n:PRO+' VI',ects:4,tp:false,e:'🌍',h:188,ecs:[{id:'361',n:'LV1 Anglais',c:2},{id:'362',n:'LV2 (espagnol ou allemand)',c:2},{id:'363',n:'Techniques d’expression écrite et orale',c:2},{id:'364',n:'Éducation physique et sportive',c:1}]},
+ {id:'37',n:PRO+' VII',ects:1,tp:false,e:'🤝',h:45,ecs:[{id:'371',n:'Engagement au service de la communauté',c:1}]},
+ {id:'38',n:PRO+' VIII',ects:5,tp:false,e:'🎓',h:290,ecs:[{id:'381',n:'Enseignement d’ouverture (projet / voyage d’étude)',c:1}]}],
+4:[
+ {id:'40',n:'Mathématiques – Informatique IV',ects:5,tp:false,e:'📐',h:212,ecs:[{id:'401',n:'Algorithmique et programmation',c:1},{id:'402',n:'Probabilités',c:2}]},
+ {id:'41',n:'Chimie IV',ects:2,tp:true,e:'🧪',h:28,ecs:[{id:'411',n:'Chimie analytique II',c:1}]},
+ {id:'42',n:'Physique IV',ects:3,tp:false,e:'⚛️',h:262,ecs:[{id:'421',n:'Mécanique des fluides II',c:1},{id:'422',n:'Thermodynamique III',c:1}]},
+ {id:'43',n:'Biologie Biochimie Microbiologie VIII',ects:6,tp:false,e:'🦠',h:100,ecs:[{id:'431',n:'Microbiologie III',c:1},{id:'432',n:'Les grands cycles biogéochimiques',c:1}]},
+ {id:'44',n:PRO+' IX',ects:3,tp:false,e:'🌍',h:188,ecs:[{id:'441',n:'LV1 Anglais',c:2},{id:'442',n:'LV2 (espagnol ou allemand)',c:2},{id:'443',n:'Techniques d’expression écrite et orale',c:2},{id:'444',n:'Éducation physique et sportive',c:1}]},
+ {id:'45',n:PRO+' X',ects:11,tp:false,e:'🎓',h:290,ecs:[{id:'451',n:'Enseignement d’ouverture (projet / voyage d’étude)',c:1}]}]};
 const PROGRAMS={
  CPI1:{label:'CPI 1',ready:true,sems:CPI1_SEMS,names:{1:'S1',2:'S2'}},
- CPI2:{label:'CPI 2',ready:false,sems:CPI2_SEMS,names:{3:'S3',4:'S4'}}};
+ CPI2:{label:'CPI 2',ready:true,sems:CPI2_SEMS,names:{3:'S3',4:'S4'}}};
 let SEMS=CPI1_SEMS;
 const EC={},UE={};
 for(const [pk,p] of Object.entries(PROGRAMS))for(const s in p.sems)for(const ue of p.sems[s]){ue.sem=+s;ue.prog=pk;UE[ue.id]=ue;for(const ec of ue.ecs)EC[ec.id]={...ec,ue,sem:+s}}
