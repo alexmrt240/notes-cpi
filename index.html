@@ -105,6 +105,25 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .simr b{font-weight:800}
 #f-kind{margin-top:0}
 .ghostb{margin-top:8px}
+.done{margin:6px 0 18px;background:var(--card);border-radius:20px;padding:4px 12px}
+.done summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;cursor:pointer;font-weight:700;list-style:none}
+.done summary::-webkit-details-marker{display:none}
+.done .ueh{padding:8px 0}
+.ec.kept .eca{color:var(--mut)}
+.mm{display:block;margin:4px auto 8px;text-align:center}
+.mmu{padding:6px 14px;margin-bottom:10px}
+.mme{border-top:1px solid var(--line);padding-left:10px}
+.mmh{margin:0 0 10px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;cursor:pointer;color:var(--ink);font-size:15px;font-weight:500;margin:0}
+.sw b{font-weight:700}
+.sw small{display:block;color:var(--mut);font-size:13px;font-weight:500}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .15s}
+.sw input:checked+i{background:var(--acc)}
+.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
+.mmn{margin:0 0 12px!important}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .optg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .chip{font-size:13px;padding:5px 10px;border-radius:10px;min-height:32px;background:var(--card2);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -283,7 +302,7 @@ const rel=s=>{const d=Math.round((new Date(today()+'T12:00')-new Date(s+'T12:00'
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v]))});
+const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],kept:{ue:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ue)||{}).filter(([k,v])=>UE[k]&&v===true)),ec:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ec)||{}).filter(([k,v])=>EC[k]&&isFinite(v)&&v>=0&&v<=20).map(([k,v])=>[k,+v]))},upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v]))});
 let state=clean({});
 const m=new Date().getMonth();
 let cur=1;
@@ -296,8 +315,10 @@ function setProgram(){
 let query='',lastEc=null,lastDate=null,chartPts=[];
 const newIds=new Set();
 
-const ecAvg=(id,gs)=>{let s=0,c=0;for(const g of gs)if(g.ec===id){s+=g.n/g.s*20*g.c;c+=g.c}return c?s/c:null};
-const ueAvg=(ue,gs,useR=true)=>{if(useR&&!ue.tp&&state.ratt[ue.id]!=null)return state.ratt[ue.id];let s=0,c=0;for(const ec of ue.ecs){const a=ecAvg(ec.id,gs);if(a!=null){s+=a*ec.c;c+=ec.c}}return c?s/c:null};
+const isKept=id=>state.kept.ec[id]!=null&&!state.kept.ue[EC[id].ue.id];
+const ueDone=ue=>!!state.kept.ue[ue.id];
+const ecAvg=(id,gs)=>{if(isKept(id))return state.kept.ec[id];let s=0,c=0;for(const g of gs)if(g.ec===id){s+=g.n/g.s*20*g.c;c+=g.c}return c?s/c:null};
+const ueAvg=(ue,gs,useR=true)=>{if(ueDone(ue))return null;if(useR&&!ue.tp&&state.ratt[ue.id]!=null)return state.ratt[ue.id];let s=0,c=0;for(const ec of ue.ecs){const a=ecAvg(ec.id,gs);if(a!=null){s+=a*ec.c;c+=ec.c}}return c?s/c:null};
 const curUes=(k=cur)=>k===0?Object.values(SEMS).flat():SEMS[k];
 const avgOf=(ues,gs,useR=true)=>{let s=0,c=0;for(const ue of ues){const a=ueAvg(ue,gs,useR);if(a!=null){s+=a*ue.ects;c+=ue.ects}}return c?s/c:null};
 const semGrades=s=>state.grades.filter(g=>EC[g.ec]&&(s===0?EC[g.ec].ue.prog===state.program:EC[g.ec].sem==s));
@@ -305,19 +326,19 @@ const semName=k=>k===0?'Année':PROGRAMS[state.program].names[k];
 const byDate=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.at||0)-(b.at||0);
 const status=a=>a==null?['wait','En attente']:a>=10?['ok','Acquise']:['debt','Dette'];
 
-let scrubIdx=null;
+let scrubDay=null;
 const fshort=s=>{try{return new Date(s+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}catch(e){return s}};
 function hero(){
   const all=semGrades(cur),ues=curUes(),P=PROGRAMS[state.program];
-  const at=scrubIdx!=null?chartPts[scrubIdx]:null;
+  const at=scrubDay?{d:scrubDay}:null;
   const gs=at?all.filter(g=>g.d<=at.d):all,useR=!at;
   const avg=avgOf(ues,gs,useR);
   $('gavg').textContent=fmt(avg);
   $('gavg').classList.toggle('low',avg!=null&&avg<10);
   $('glbl').textContent=(cur===0?'Moyenne annuelle':'Moyenne générale')+(at?' au '+fdate(at.d):' · '+P.label+(cur===0?'':' · '+P.names[cur]));
   let ects=0,okN=0,debt=0;
-  for(const ue of ues){const a=ueAvg(ue,gs,useR);if(a==null)continue;if(a>=10){ects+=ue.ects;okN++}else debt++}
-  $('gsub').textContent=at?'Glisse pour remonter le temps, relâche pour revenir à aujourd’hui':!all.length?'Ajoute ta première note avec le bouton +':chartPts.length>1?'Pondérée par les ECTS · glisse sur la courbe pour remonter le temps':'Pondérée par les crédits ECTS de chaque UE';
+  for(const ue of ues){if(ueDone(ue)){ects+=ue.ects;okN++;continue}const a=ueAvg(ue,gs,useR);if(a==null)continue;if(a>=10){ects+=ue.ects;okN++}else debt++}
+  $('gsub').textContent=at?'Glisse pour voyager dans le temps, relâche pour revenir à aujourd’hui':!all.length?'Ajoute ta première note avec le bouton +':chartPts.length>1?'Pondérée par les ECTS · glisse sur la courbe pour remonter le temps':'Pondérée par les crédits ECTS de chaque UE';
   $('kpis').innerHTML=`<div class="kpi"><b>${ects}/${ues.reduce((t,u)=>t+u.ects,0)}</b><span>ECTS acquis</span></div><div class="kpi"><b>${okN}/${ues.length}</b><span>UE validées</span></div><div class="kpi"><b class="${debt?'low':''}">${debt}</b><span>UE en dette</span></div>`;
 }
 function render(){
@@ -326,15 +347,16 @@ function render(){
   const sorted=gs.slice().sort(byDate);
   const days=[...new Set(sorted.map(g=>g.d))];
   chartPts=days.map(d=>({d,v:avgOf(ues,sorted.filter(g=>g.d<=d),false)}));
+  if(chartPts.length&&chartPts[chartPts.length-1].d<today())chartPts.push({d:today(),v:chartPts[chartPts.length-1].v});
   renderUpcoming();
-  if(scrubIdx!=null&&scrubIdx>=chartPts.length)scrubIdx=null;
   hero();
   draw();
   const rec=sorted.slice().reverse().slice(0,10);
   $('recent').innerHTML=rec.length?rec.map(g=>{const ec=EC[g.ec];return `<button class="rc" data-g="${esc(g.id)}" style="--h:${ec.ue.h}"><div class="s">${ec.ue.e} ${esc(ec.n)}</div><div class="t">${esc(g.t)}</div><div class="d">${esc(rel(g.d))}</div><div class="v">${fnum(g.n)}<small>/${fnum(g.s)}</small></div></button>`}).join(''):'<div class="empty">Aucune note pour ce semestre. Appuie sur + pour ajouter ton premier DS.</div>';
   const q=norm(query.trim());
-  let out='',lastSem=null;
+  let out='',lastSem=null;const done=[];
   for(const ue of ues){
+    if(ueDone(ue)){done.push(ue);continue}
     const ueHit=!q||norm(ue.n+' ue '+ue.id).includes(q);
     const ecs=ue.ecs.filter(ec=>ueHit||norm(ec.n+' '+ec.id).includes(q)||gs.some(g=>g.ec===ec.id&&norm(g.t).includes(q)));
     if(!ecs.length)continue;
@@ -343,41 +365,75 @@ function render(){
     out+=`<section class="ue" style="--h:${ue.h}"><button class="ueh" data-ue="${ue.id}"><span class="emo">${ue.e}</span><span class="uet"><b>${esc(ue.n)}</b><small>UE ${ue.id} <span class="pill ${sc}">${sl} · ${ue.ects} ECTS</span>${hasR?'<span class="pill wait">après rattrapage</span>':''}</small></span><span class="avg ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></span></button><div class="card ecs">`;
     for(const ec of ecs){
       const eg=gs.filter(g=>g.ec===ec.id).sort(byDate),ea=ecAvg(ec.id,gs);
+      if(isKept(ec.id)){out+=`<div class="ec kept"><button class="ecm" data-ec="${ec.id}"><span><b>${esc(ec.n)}</b><small>EC ${ec.id} · coef ${ec.c} · <span class="pill wait">conservé de l’an dernier</span></small></span><span class="eca ${ea<10?'low':''}">${fmt(ea)}</span></button></div>`;continue}
       out+=`<div class="ec"><button class="ecm" data-ec="${ec.id}"><span><b>${esc(ec.n)}</b><small>EC ${ec.id} · coef ${ec.c} · ${eg.length?eg.length+(eg.length>1?' notes':' note'):'aucune note'}</small></span><span class="eca ${ea!=null&&ea<10?'low':''}">${fmt(ea)}</span></button>${eg.length?`<div class="chips">${eg.map(g=>`<button class="chip ${g.n/g.s*20<10?'low':''}" data-g="${esc(g.id)}" aria-label="Modifier ${esc(g.t)}">${esc(g.t)} · <b>${fnum(g.n)}${g.s!=20?'/'+fnum(g.s):''}</b> <span>${esc(fshort(g.d))}</span></button>`).join('')}</div>`:''}</div>`;
     }
     out+='</div></section>';
   }
+  if(done.length&&!q)out+=`<details class="done"><summary><span>Déjà validées l’an dernier</span><span class="pill ok">${done.length} UE · ${done.reduce((t,u)=>t+u.ects,0)} ECTS</span></summary>${done.map(ue=>`<button class="ueh" data-ue="${ue.id}" style="--h:${ue.h}"><span class="emo">${ue.e}</span><span class="uet"><b>${esc(ue.n)}</b><small>UE ${ue.id}${cur===0?' · '+semName(ue.sem):''} · ${ue.ects} ECTS</small></span><span class="pill ok">Validée</span></button>`).join('')}</details>`;
+  out+=`<button class="link mm" id="mmBtn">Redoublement : choisir les UE et EC déjà validés</button>`;
   $('ues').innerHTML=out||'<div class="empty">Rien ne correspond à ta recherche.</div>';
+  $('mmBtn')&&($('mmBtn').onclick=()=>mattersSheet());
 }
 
 const svg=$('chart');
 function smooth(P){let d=`M${P[0][0]},${P[0][1]}`;for(let i=0;i<P.length-1;i++){const a=P[i-1]||P[i],b=P[i],c=P[i+1],e=P[i+2]||c;d+=` C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}return d}
-let chartXY=[];
+/* Courbe : interpolation monotone (lisse, sans dépasser les vraies valeurs), axe en temps réel, curseur jour par jour */
+let chartXY=[],chartGeo=null;
+const DAY=864e5,tOf=d=>new Date(d+'T12:00').getTime(),dOf=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function tangents(P){
+  const n=P.length,dl=[],m=new Array(n).fill(0);
+  for(let i=0;i<n-1;i++)dl.push((P[i+1][1]-P[i][1])/((P[i+1][0]-P[i][0])||1));
+  m[0]=dl[0];m[n-1]=dl[n-2];
+  for(let i=1;i<n-1;i++)m[i]=dl[i-1]*dl[i]<=0?0:(dl[i-1]+dl[i])/2;
+  for(let i=0;i<n-1;i++){if(dl[i]===0){m[i]=0;m[i+1]=0;continue}const a=m[i]/dl[i],b=m[i+1]/dl[i],h=a*a+b*b;if(h>9){const t=3/Math.sqrt(h);m[i]=t*a*dl[i];m[i+1]=t*b*dl[i]}}
+  return m;
+}
+function curvePath(P,m){let d=`M${P[0][0]},${P[0][1]}`;for(let i=0;i<P.length-1;i++){const h=(P[i+1][0]-P[i][0])/3;d+=` C${P[i][0]+h},${P[i][1]+m[i]*h} ${P[i+1][0]-h},${P[i+1][1]-m[i+1]*h} ${P[i+1][0]},${P[i+1][1]}`}return d}
+function curveY(P,m,x){
+  if(x<=P[0][0])return P[0][1];if(x>=P[P.length-1][0])return P[P.length-1][1];
+  let i=0;while(i<P.length-2&&x>P[i+1][0])i++;
+  const x0=P[i][0],x1=P[i+1][0],h=x1-x0||1,t=(x-x0)/h,t2=t*t,t3=t2*t;
+  return (2*t3-3*t2+1)*P[i][1]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*P[i+1][1]+(t3-t2)*h*m[i+1];
+}
 function draw(){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
   const p=chartPts,L=30,R=14,T=14,B=26;
-  if(p.length<2){chartXY=[];svg.innerHTML=`<path d="M${L},${H*.62} C${W*.3},${H*.62} ${W*.5},${H*.4} ${W-R},${H*.45}" fill="none" stroke="var(--line)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/><text x="${W/2}" y="${H*.25}" text-anchor="middle">${p.length?'Ta courbe apparaîtra dès ta 2ᵉ date de DS':'Ta moyenne évoluera ici'}</text>`;return}
+  if(p.length<2){chartXY=[];chartGeo=null;svg.innerHTML=`<path d="M${L},${H*.62} C${W*.3},${H*.62} ${W*.5},${H*.4} ${W-R},${H*.45}" fill="none" stroke="var(--line)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/><text x="${W/2}" y="${H*.25}" text-anchor="middle">${p.length?'Ta courbe démarrera demain':'Ta moyenne évoluera ici'}</text>`;return}
   const vs=p.map(o=>o.v),lo=Math.max(0,Math.floor(Math.min(...vs,10)-1)),hi=Math.min(20,Math.ceil(Math.max(...vs,10)+1));
-  const t=d=>new Date(d+'T12:00').getTime(),t0=t(p[0].d),t1=t(p[p.length-1].d);
-  const x=i=>L+(t1>t0?(t(p[i].d)-t0)/(t1-t0):i/(p.length-1))*(W-L-R),y=v=>T+(hi-v)/(hi-lo||1)*(H-T-B);
-  const P=p.map((o,i)=>[x(i),y(o.v)]),d=smooth(P),last=P[P.length-1];chartXY=P;
-  const si=scrubIdx,sp=si!=null?P[si]:null;
+  const t0=tOf(p[0].d),t1=tOf(p[p.length-1].d);
+  const x=t=>L+(t1>t0?(t-t0)/(t1-t0):0)*(W-L-R),y=v=>T+(hi-v)/(hi-lo||1)*(H-T-B);
+  const P=p.map(o=>[x(tOf(o.d)),y(o.v)]),m=tangents(P),d=curvePath(P,m),last=P[P.length-1];
+  chartXY=P;chartGeo={L,R,W,t0,t1,x,y,P,m};
+  let sp=null;
+  if(scrubDay){const sx=x(tOf(scrubDay));sp=[sx,curveY(P,m,sx)]}
   const lx=v=>Math.min(Math.max(v,L+24),W-R-24);
-  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs><line x1="${L}" x2="${W-R}" y1="${y(10)}" y2="${y(10)}" stroke="var(--bad)" stroke-opacity=".45" stroke-dasharray="4 5"/><text x="${L-8}" y="${y(10)+4}" text-anchor="end">10</text><text x="${L-8}" y="${y(hi)+8}" text-anchor="end">${hi}</text><path d="${d} L${last[0]},${H-B} L${P[0][0]},${H-B} Z" fill="url(#ga)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round" ${sp?'stroke-opacity=".55"':''}/>${sp?'':`<circle cx="${last[0]}" cy="${last[1]}" r="8" fill="var(--acc)" stroke="var(--card2)" stroke-width="3.5"/>`}${sp&&lx(sp[0])-L<80?'':`<text x="${L}" y="${H-6}">${esc(fshort(p[0].d))}</text>`}<text x="${W-R}" y="${H-6}" text-anchor="end">${sp?'':esc(fshort(p[p.length-1].d))}</text>${sp?`<line x1="${sp[0]}" x2="${sp[0]}" y1="${T-6}" y2="${H-B}" stroke="var(--acc)" stroke-width="2"/><circle cx="${sp[0]}" cy="${sp[1]}" r="9" fill="var(--acc)" stroke="var(--card2)" stroke-width="3.5"/><text x="${lx(sp[0])}" y="${H-6}" text-anchor="middle" style="fill:var(--acc);font-weight:800">${esc(fshort(p[si].d))}</text>`:''}`;
+  const end=sp?`M${sp[0]},${T-6} L${sp[0]},${H-B}`:'';
+  svg.innerHTML=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".22"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient><clipPath id="cp"><rect x="0" y="0" width="${sp?sp[0]:W}" height="${H}"/></clipPath></defs>
+  <line x1="${L}" x2="${W-R}" y1="${y(10)}" y2="${y(10)}" stroke="var(--bad)" stroke-opacity=".45" stroke-dasharray="4 5"/><text x="${L-8}" y="${y(10)+4}" text-anchor="end">10</text><text x="${L-8}" y="${y(hi)+8}" text-anchor="end">${hi}</text>
+  <path d="${d} L${last[0]},${H-B} L${P[0][0]},${H-B} Z" fill="url(#ga)" clip-path="url(#cp)"/>
+  ${sp?`<path d="${d}" fill="none" stroke="var(--acc)" stroke-opacity=".3" stroke-width="3.5" stroke-linecap="round"/>`:''}
+  <path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#cp)"/>
+  ${p.slice(0,-1).map((o,i)=>`<circle cx="${P[i][0]}" cy="${P[i][1]}" r="2.6" fill="var(--acc)" opacity=".55"/>`).join('')}
+  ${sp?'':`<circle cx="${last[0]}" cy="${last[1]}" r="8" fill="var(--acc)" stroke="var(--card2)" stroke-width="3.5"/>`}
+  ${sp&&lx(sp[0])-L<80?'':`<text x="${L}" y="${H-6}">${esc(fshort(p[0].d))}</text>`}
+  ${sp&&W-R-lx(sp[0])<80?'':`<text x="${W-R}" y="${H-6}" text-anchor="end">${p[p.length-1].d===today()?'Aujourd’hui':esc(fshort(p[p.length-1].d))}</text>`}
+  ${sp?`<path d="${end}" stroke="var(--acc)" stroke-width="2"/><circle cx="${sp[0]}" cy="${sp[1]}" r="9" fill="var(--acc)" stroke="var(--card2)" stroke-width="3.5"/><text x="${lx(sp[0])}" y="${H-6}" text-anchor="middle" style="fill:var(--acc);font-weight:800">${esc(fshort(scrubDay))}</text>`:''}`;
 }
 const fig=svg.parentElement;
+function setDay(dd){if(dd!==scrubDay){scrubDay=dd;hero();draw()}}
 function scrubAt(e){
-  if(chartXY.length<2)return;
+  const g=chartGeo;if(!g)return;
   const r=svg.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width*svg.clientWidth;
-  let bi=0,bd=1e9;chartXY.forEach((pt,i)=>{const dd=Math.abs(pt[0]-fx);if(dd<bd){bd=dd;bi=i}});
-  if(bi!==scrubIdx){scrubIdx=bi;hero();draw()}
+  const f=Math.min(1,Math.max(0,(fx-g.L)/(g.W-g.L-g.R)));
+  setDay(dOf(g.t0+f*(g.t1-g.t0)));
 }
-function endScrub(){if(scrubIdx!=null){scrubIdx=null;hero();draw()}}
-fig.addEventListener('pointerdown',e=>{if(chartXY.length<2)return;try{fig.setPointerCapture(e.pointerId)}catch(_){}scrubAt(e)});
+function endScrub(){if(scrubDay){scrubDay=null;hero();draw()}}
+fig.addEventListener('pointerdown',e=>{if(!chartGeo)return;try{fig.setPointerCapture(e.pointerId)}catch(_){}scrubAt(e)});
 fig.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)scrubAt(e)});
 ['pointerup','pointercancel'].forEach(n=>fig.addEventListener(n,e=>{if(e.pointerType!=='mouse')endScrub()}));
 fig.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')endScrub()});
-fig.addEventListener('keydown',e=>{if(chartXY.length<2)return;const n=chartXY.length;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();scrubIdx=Math.max(0,Math.min(n-1,(scrubIdx??n-1)+(e.key==='ArrowLeft'?-1:1)));hero();draw()}else if(e.key==='Escape')endScrub()});
+fig.addEventListener('keydown',e=>{const g=chartGeo;if(!g)return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const step=(e.shiftKey?7:1)*DAY*(e.key==='ArrowLeft'?-1:1);const t=Math.min(g.t1,Math.max(g.t0,tOf(scrubDay||dOf(g.t1))+step));setDay(dOf(t))}else if(e.key==='Escape')endScrub()});
 fig.addEventListener('blur',endScrub);
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
@@ -393,9 +449,11 @@ function gradeForm(g,presetEc,o={}){
   const item=o.edit||o.from||null;
   const sem=g?EC[g.ec].sem:presetEc?EC[presetEc].sem:cur;
   const semList=sem===0?keys:[sem];
-  const first=SEMS[semList[0]][0].ecs[0].id;
-  const ecId=g?g.ec:(presetEc||(lastEc&&EC[lastEc]&&semList.includes(EC[lastEc].sem)?lastEc:first));
-  const opts=semList.map(k=>SEMS[k].map(ue=>`<optgroup label="${semList.length>1?P.names[k]+' · ':''}UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('')).join('');
+  const avail=ec=>ec.id===(g&&g.ec)||(!ueDone(EC[ec.id].ue)&&!isKept(ec.id));
+  const firstEc=semList.flatMap(k=>SEMS[k].flatMap(u=>u.ecs)).find(avail);
+  const first=(firstEc||SEMS[semList[0]][0].ecs[0]).id;
+  const ecId=g?g.ec:(presetEc||(lastEc&&EC[lastEc]&&semList.includes(EC[lastEc].sem)&&avail(EC[lastEc])?lastEc:first));
+  const opts=semList.map(k=>SEMS[k].filter(ue=>ue.ecs.some(avail)).map(ue=>`<optgroup label="${semList.length>1?P.names[k]+' · ':''}UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.filter(avail).map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('')).join('');
   const t0=g?g.t:item?item.t:'',d0=g?g.d:item?item.d:(lastDate||today());
   const title=!isNew?'Modifier la note':o.edit?'Modifier le DS à venir':o.from?'Entrer ma note':'Ajouter';
   openSheet(`<div class="sh"><div><h3>${title}</h3><p>${P.label} · ${semName(sem)}</p></div><button class="x" data-close>Fermer</button></div>
@@ -464,6 +522,7 @@ function upSheet(id){
 
 function needed(ec){
   const ue=EC[ec].ue;
+  if(isKept(ec)||ueDone(ue))return null;
   if(!ue.tp&&state.ratt[ue.id]!=null)return null;
   const gs=semGrades(ue.sem),f=x=>ueAvg(ue,gs.concat([{ec,n:x,s:20,c:1}]),false);
   if(f(0)>=10)return 'Même avec 0 au prochain DS de cet EC, ton UE resterait à 10 ou plus.';
@@ -473,6 +532,7 @@ function needed(ec){
 }
 
 function ecSheet(id){
+  if(isKept(id)){const ec=EC[id];openSheet(`<div class="sh"><div><h3>${ec.ue.e} ${esc(ec.n)}</h3><p>UE ${ec.ue.id} · EC ${ec.id} · coef ${ec.c}</p></div><button class="x" data-close>Fermer</button></div><div class="big">${fmt(state.kept.ec[id])}<small>/20</small></div><div class="note">EC conservé de l’an dernier : cette note compte dans la moyenne de l’UE, sans DS à repasser.</div><button class="primary ghostb" id="ecMM">Modifier dans « Redoublement »</button>`);$('ecMM').onclick=()=>mattersSheet();return}
   const ec=EC[id],gs=semGrades(ec.sem),eg=gs.filter(g=>g.ec===id).sort(byDate),a=ecAvg(id,gs),nd=needed(id);
   openSheet(`<div class="sh"><div><h3>${ec.ue.e} ${esc(ec.n)}</h3><p>UE ${ec.ue.id} · EC ${ec.id} · coef ${ec.c}</p></div><button class="x" data-close>Fermer</button></div>
   <div class="big ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></div><div class="sub">Moyenne de l’EC (moyenne des DS pondérée par leur coef)</div>
@@ -496,17 +556,38 @@ function ecSheet(id){
 }
 
 function ueSheet(id){
+  if(ueDone(UE[id])){const ue=UE[id];openSheet(`<div class="sh"><div><h3>${ue.e} ${esc(ue.n)}</h3><p>UE ${ue.id} · ${PROGRAMS[ue.prog].names[ue.sem]} · ${ue.ects} ECTS</p></div><button class="x" data-close>Fermer</button></div><div class="note">UE validée l’an dernier : ses ${ue.ects} ECTS sont acquis et elle n’entre pas dans tes moyennes de cette année.</div><button class="primary ghostb" id="ueUndo">Je repasse cette UE cette année</button>`);$('ueUndo').onclick=()=>{delete state.kept.ue[id];commit();ueSheet(id);toast('UE remise dans tes matières')};return}
   const ue=UE[id],gs=semGrades(ue.sem),raw=ueAvg(ue,gs,false),a=ueAvg(ue,gs),[sc]=status(a),r=state.ratt[id];
   const msg=a==null?`Pas encore de note : les ${ue.ects} ECTS seront acquis si la moyenne de l’UE atteint 10.`:a>=10?`Moyenne ≥ 10 : les ${ue.ects} ECTS sont acquis.`:`Moyenne < 10 : les ${ue.ects} ECTS ne sont pas acquis (dette).`;
   openSheet(`<div class="sh"><div><h3>${ue.e} ${esc(ue.n)}</h3><p>UE ${ue.id} · ${PROGRAMS[ue.prog].names[ue.sem]} · ${ue.ects} ECTS</p></div><button class="x" data-close>Fermer</button></div>
   <div class="big ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></div><div class="note ${sc==='debt'?'bad':''}">${msg}</div>
   <div class="card" style="padding:4px 12px"><table><thead><tr><th>EC</th><th class="n">Coef</th><th class="n">Moyenne</th></tr></thead><tbody>${ue.ecs.map(ec=>{const v=ecAvg(ec.id,gs);return `<tr><td>${esc(ec.n)}</td><td class="n">${ec.c}</td><td class="n ${v!=null&&v<10?'low':''}">${fmt(v)}</td></tr>`}).join('')}<tr><td><b>Session 1</b></td><td></td><td class="n"><b>${fmt(raw)}</b></td></tr></tbody></table></div>
+  <button class="primary ghostb" id="ueDoneBtn">J’ai déjà validé cette UE l’an dernier</button>
   <h2>Rattrapage</h2>
   ${ue.tp?'<div class="empty">Pas de session 2 pour cette UE, car elle comporte des TP.</div>':`<form id="rf" novalidate><div class="inl"><label>Note de session 2 (remplace la moyenne de l’UE)<input id="r-n" inputmode="decimal" placeholder="Ex. 11,5" value="${r!=null?fnum(r):''}"></label><button>OK</button>${r!=null?'<button type="button" class="ghost" id="r-x">Retirer</button>':''}</div><p class="err" id="r-err"></p></form>`}`);
+  $('ueDoneBtn').onclick=()=>{state.kept.ue[id]=true;commit();closeSheet();toast('UE '+id+' marquée comme validée',()=>{delete state.kept.ue[id];commit()})};
   if(!ue.tp){
     $('rf').addEventListener('submit',e=>{e.preventDefault();const v=num($('r-n').value);if(!(v>=0&&v<=20)){$('r-err').textContent='Entre une note entre 0 et 20.';return}state.ratt[id]=v;commit();ueSheet(id);toast('Rattrapage enregistré')});
     if(r!=null)$('r-x').addEventListener('click',()=>{delete state.ratt[id];commit();ueSheet(id)});
   }
+}
+
+function mattersSheet(){
+  const P=PROGRAMS[state.program];
+  const body=Object.keys(SEMS).map(Number).map(k=>`<h2>${P.names[k]}</h2>`+SEMS[k].map(ue=>{
+    const dn=ueDone(ue);
+    return `<div class="card mmu" style="--h:${ue.h}"><label class="sw"><span><b>${ue.e} ${esc(ue.n)}</b><small>UE ${ue.id} · ${ue.ects} ECTS · déjà validée</small></span><input type="checkbox" data-mu="${ue.id}" ${dn?'checked':''}><i></i></label>
+    ${dn?'<p class="sub mmh">Validée l’an dernier : rien à repasser.</p>':ue.ecs.length>1?ue.ecs.map(ec=>{const k=state.kept.ec[ec.id];return `<div class="mme"><label class="sw"><span>${esc(ec.n)}<small>EC ${ec.id} · coef ${ec.c} · garder ma note de l’an dernier</small></span><input type="checkbox" data-me="${ec.id}" ${k!=null?'checked':''}><i></i></label>${k!=null?`<label class="mmn">Ta note de l’an dernier (/20)<input inputmode="decimal" data-mn="${ec.id}" value="${fnum(k)}"></label>`:''}</div>`}).join(''):''}</div>`}).join('')).join('');
+  openSheet(`<div class="sh"><div><h3>Redoublement</h3><p>Coche ce que tu n’as pas à repasser</p></div><button class="x" data-close>Fermer</button></div>
+  <div class="note">Une <b>UE validée</b> compte ses ECTS comme acquis et disparaît de tes moyennes. Un <b>EC conservé</b> garde ta note de l’an dernier dans le calcul de l’UE, sans DS à repasser.</div>
+  <form id="mmf" novalidate>${body}</form><p class="err" id="mm-err"></p>`);
+  $('mmf').addEventListener('change',e=>{
+    const t=e.target;
+    if(t.dataset.mu){if(t.checked)state.kept.ue[t.dataset.mu]=true;else delete state.kept.ue[t.dataset.mu];commit();mattersSheet();return}
+    if(t.dataset.me){if(t.checked)state.kept.ec[t.dataset.me]=10;else delete state.kept.ec[t.dataset.me];commit();mattersSheet();if(t.checked)setTimeout(()=>{const i=document.querySelector(`[data-mn="${t.dataset.me}"]`);if(i){i.focus();i.select()}},60);return}
+    if(t.dataset.mn){const v=num(t.value);if(!(v>=0&&v<=20)){$('mm-err').textContent='Entre une note entre 0 et 20.';return}$('mm-err').textContent='';state.kept.ec[t.dataset.mn]=v;commit();toast('Note conservée enregistrée')}
+  });
+  $('mmf').addEventListener('submit',e=>e.preventDefault());
 }
 
 const SIZES=[[.9,'Petit'],[1,'Normal'],[1.12,'Grand'],[1.25,'Très grand'],[1.4,'Énorme']];
@@ -531,7 +612,7 @@ function toast(msg,undo){
   clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500);
 }
 
-document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.s;ls.set('cpi-sem-'+state.program,cur);scrubIdx=null;render()});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.s;ls.set('cpi-sem-'+state.program,cur);scrubDay=null;render()});
 $('q').addEventListener('input',e=>{query=e.target.value;render()});
 $('addTop').addEventListener('click',()=>gradeForm());
 $('fab').addEventListener('click',()=>gradeForm());
@@ -554,6 +635,7 @@ function setSheet(){
   <div class="sl">Apparence</div><div class="opt" id="o-mode">${MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${prefs.mode===k}">${l}</button>`).join('')}</div>
   <div class="sl">Police</div><div class="opt optg" id="o-font">${FONTS.map(f=>{loadFont(f);return `<button data-f="${f[0]}" aria-pressed="${prefs.font===f[0]}" style="font-family:'${f[0]}',sans-serif"><span class="aa">Aa</span><small>${f[1]}</small></button>`}).join('')}</div>
   <div class="sl">Taille du texte</div><div class="opt" id="o-z">${SIZES.map(([z,l])=>`<button data-z="${z}" aria-pressed="${prefs.z===z}" aria-label="${l}"><span class="aa" style="font-size:${Math.round(15*z)}px">Aa</span><small>${l}</small></button>`).join('')}</div>
+  <div class="sl">Redoublement</div><button class="primary ghostb" id="o-mm" style="margin:8px 0 18px">Choisir les UE et EC déjà validés</button>
   <div class="sl">Mes données</div>
   <div class="opt"><button id="o-exp">Exporter</button><button id="o-imp">Importer</button></div>
   <input type="file" id="o-file" accept=".json,application/json" hidden>
@@ -565,6 +647,7 @@ function setSheet(){
   $('o-font').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.font=b.dataset.f;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
   $('o-mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.mode=b.dataset.m;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
   $('o-z').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.z=+b.dataset.z;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
+  $('o-mm').onclick=()=>mattersSheet();
   $('o-exp').onclick=()=>{
     const blob=new Blob([JSON.stringify({app:'notes-cpi',v:1,program:state.program,grades:state.grades,ratt:state.ratt},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='notes-cpi-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
@@ -602,7 +685,7 @@ function commit(){
   clearTimeout(deb);deb=setTimeout(()=>{
     if(!ref)return;
     localDirty=false;
-    fb.F.setDoc(ref,{program:state.program,name:state.name,grades:state.grades,upcoming:state.upcoming,ratt:state.ratt,updated:fb.F.serverTimestamp()})
+    fb.F.setDoc(ref,{program:state.program,name:state.name,grades:state.grades,upcoming:state.upcoming,kept:state.kept,ratt:state.ratt,updated:fb.F.serverTimestamp()})
       .catch(err=>setSync(err&&err.code==='permission-denied'?'Enregistrement refusé : les règles Firestore doivent être mises à jour':'Enregistrement impossible : vérifie ta connexion'));
   },350);
 }
