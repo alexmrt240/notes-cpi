@@ -692,11 +692,12 @@ function importText(txt){
 }
 
 /* ---------- Comptes et synchronisation ---------- */
-let fb=null,account={},ref=null,unsub=null,deb=null,pendingProfile=null,localDirty=false;
+let fb=null,account={},ref=null,unsub=null,deb=null,pendingProfile=null,localDirty=false,known=false,offlineEdits=false;
 const setSync=s=>$('sync').textContent=s;
 function commit(){
   render();
   if(DEMO){ls.set('cpi-demo',state);return}
+  if(!known){offlineEdits=true;setSync('Pas encore connecté au serveur : tes nouvelles notes seront envoyées dès la connexion.');return}
   localDirty=true;
   clearTimeout(deb);deb=setTimeout(()=>{
     if(!ref)return;
@@ -722,12 +723,12 @@ $('a-form').onsubmit=async e=>{
   e.preventDefault();
   const email=$('a-email').value.trim(),pw=$('a-pw').value;
   if(!email||!pw){$('a-err').textContent='Entre ton e-mail et ton mot de passe.';return}
-  $('a-go').disabled=true;$('a-err').textContent='';
+  $('a-go').disabled=true;$('a-err').textContent='';const lbl=$('a-go').textContent;$('a-go').textContent=mode==='up'?'Création du compte…':'Connexion…';
   try{
     if(mode==='up'){pendingProfile={program:$('a-prog').value,name:$('a-name').value.trim()};await fb.A.createUserWithEmailAndPassword(fb.auth,email,pw)}
     else await fb.A.signInWithEmailAndPassword(fb.auth,email,pw);
   }catch(err){$('a-err').textContent=AUTHERR[err.code]||'Erreur : '+(err.code||'inconnue')}
-  $('a-go').disabled=false;
+  $('a-go').disabled=false;$('a-go').textContent=lbl;
 };
 $('a-forgot').onclick=async()=>{
   const email=$('a-email').value.trim();
@@ -739,15 +740,31 @@ $('a-forgot').onclick=async()=>{
 function startUser(u){
   account={email:u.email};
   ref=fb.F.doc(fb.db,'users',u.uid);
-  setSync('Synchronisation…');
+  known=false;let shown=false;
+  const showNow=()=>{if(!shown){shown=true;setProgram();render();show('app')}};
+  setSync('Connexion au serveur…');
+  /* Si le serveur tarde (réseau qui bloque, navigation privée…), on ouvre quand même l'app au lieu de rester figé */
+  const timer=setTimeout(()=>{showNow();if(!known)setSync('Le serveur ne répond pas encore. Essaie un autre réseau (4G) ou rouvre l’app dans Safari.')},6000);
   unsub=fb.F.onSnapshot(ref,{includeMetadataChanges:true},snap=>{
+    const fromServer=!snap.metadata.fromCache;
     if(!snap.metadata.hasPendingWrites&&!localDirty){
-      if(snap.exists()){state=clean(snap.data())}
-      else if(!snap.metadata.fromCache){state=clean(pendingProfile||{});pendingProfile=null;commit()}
-      setProgram();render();show('app');
+      if(snap.exists()){
+        const remote=clean(snap.data());
+        if(!known&&offlineEdits){for(const g of state.grades)if(newIds.has(g.id)&&!remote.grades.some(x=>x.id===g.id))remote.grades.push(g)}
+        state=remote;known=true;
+        if(offlineEdits){offlineEdits=false;commit()}
+      }else if(pendingProfile){
+        /* Nouveau compte : on crée le document tout de suite, sans attendre le serveur */
+        const keep=state.grades.filter(g=>newIds.has(g.id));
+        state=clean(pendingProfile);state.grades.push(...keep);pendingProfile=null;known=true;offlineEdits=false;commit();
+      }else if(fromServer){
+        const keep=state.grades.filter(g=>newIds.has(g.id));
+        state=clean({});state.grades.push(...keep);known=true;offlineEdits=false;commit();
+      }else if(!shown)return;
+      clearTimeout(timer);showNow();render();
     }
-    setSync(snap.metadata.fromCache?'Hors ligne : tes modifications seront envoyées au retour du réseau':'Synchronisé sur tous tes appareils');
-  },()=>setSync('Synchronisation interrompue. Rouvre l’app.'));
+    if(known)setSync(fromServer?'Synchronisé sur tous tes appareils':'Hors ligne : tes modifications seront envoyées au retour du réseau');
+  },err=>{clearTimeout(timer);showNow();setSync('Impossible de joindre le serveur ('+(err&&err.code||'erreur')+'). Change de réseau ou rouvre l’app dans Safari.')});
 }
 
 applyPrefs();
@@ -760,7 +777,7 @@ if(DEMO){
     const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
     const [App,A,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
     const app=App.initializeApp(FIREBASE);
-    let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(app)}
+    let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache(),experimentalAutoDetectLongPolling:true})}catch(e){try{db=F.initializeFirestore(app,{localCache:F.memoryLocalCache(),experimentalAutoDetectLongPolling:true})}catch(e2){db=F.getFirestore(app)}}
     fb={A,F,auth:A.getAuth(app),db};
     A.onAuthStateChanged(fb.auth,u=>{
       unsub&&unsub();unsub=null;ref=null;
