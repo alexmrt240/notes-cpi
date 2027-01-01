@@ -121,6 +121,11 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .tdb small{color:var(--mut);font-size:13px}
 .tdb .cd{font-size:14px;font-weight:700;color:var(--acc);white-space:nowrap}
 .tdb .cd.low{color:var(--bad)}
+.tdd{margin:10px 0 0}
+.tdd .tdr{margin:0 -12px}
+.tdd .tdc i{background:var(--acc);color:#fff;display:grid;place-items:center}
+.tdd .tdc:hover i{background:var(--acc)}
+.tdd .tdb b{color:var(--mut);text-decoration:line-through;font-weight:600}
 .row1{grid-template-columns:minmax(0,1fr)!important}
 .dbn{margin:-6px 4px 14px}
 .mm{display:block;margin:4px auto 8px;text-align:center}
@@ -155,6 +160,9 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .x{color:var(--acc);font-weight:700;min-height:44px;padding:0 4px}
 form label{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-bottom:12px}
 form input,form select{display:block;width:100%;height:48px;margin-top:5px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;color:var(--ink)}
+/* iPhone : sans ça, la case de la date dépasse à droite et son texte est collé en haut */
+form input[type=date]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;max-width:100%;text-align:left}
+form input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 form input:focus,form select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .primary{width:100%;height:50px;border-radius:16px;background:var(--acc);color:#fff;font-weight:700;font-size:16px;margin-top:6px}
@@ -252,7 +260,7 @@ textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:v
         <div class="sub" id="gsub"></div>
         <div class="kpis" id="kpis"></div>
       </div>
-      <div id="tdw" hidden><h2>À faire</h2><div class="card tdl" id="td"></div></div>
+      <div id="tdw" hidden><h2>À faire</h2><div class="card tdl" id="td"></div><details class="done tdd" id="tdd"><summary><span>Terminés</span><span class="pill ok" id="tdn"></span></summary><div id="tdf"></div></details></div>
       <div id="upw" hidden><h2>Prochains DS</h2><div class="recent" id="up"></div></div>
       <h2>Dernières notes</h2>
       <div class="recent" id="recent"></div>
@@ -334,7 +342,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 
 /* Début de l'année scolaire en cours (1er août) : sépare les notes de l'an dernier de celles de cette année */
 const yearStart=()=>{const d=new Date();return (d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01'};
-const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],kept:{ue:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ue)||{}).filter(([k,v])=>UE[k]&&v===true)),ec:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ec)||{}).filter(([k,v])=>EC[k]&&isFinite(v)&&v>=0&&v<=20).map(([k,v])=>[k,+v]))},upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v])),debts:Object.fromEntries(Object.entries((d&&d.debts)||{}).filter(([k,v])=>UE[k]&&v&&typeof v==='object').map(([k,v])=>[k,{old:typeof v.old==='number'&&v.old>=0&&v.old<10?v.old:null,from:/^\d{4}-\d\d-\d\d$/.test(v.from)?v.from:yearStart(),r:/^\d{4}-\d\d-\d\d$/.test(v.r)?v.r:null}])),todo:Array.isArray(d&&d.todo)?d.todo.filter(x=>x&&EC[x.ec]&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({id:String(x.id),ec:String(x.ec),t:String(x.t||'Devoir').slice(0,120),d:x.d})):[]});
+const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],kept:{ue:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ue)||{}).filter(([k,v])=>UE[k]&&v===true)),ec:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ec)||{}).filter(([k,v])=>EC[k]&&isFinite(v)&&v>=0&&v<=20).map(([k,v])=>[k,+v]))},upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v])),debts:Object.fromEntries(Object.entries((d&&d.debts)||{}).filter(([k,v])=>UE[k]&&v&&typeof v==='object').map(([k,v])=>[k,{old:typeof v.old==='number'&&v.old>=0&&v.old<10?v.old:null,from:/^\d{4}-\d\d-\d\d$/.test(v.from)?v.from:yearStart(),r:/^\d{4}-\d\d-\d\d$/.test(v.r)?v.r:null}])),todo:Array.isArray(d&&d.todo)?d.todo.filter(x=>x&&EC[x.ec]&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({id:String(x.id),ec:String(x.ec),t:String(x.t||'Devoir').slice(0,120),d:x.d,done:/^\d{4}-\d\d-\d\d$/.test(x.done)?x.done:null})):[]});
 let state=clean({});
 const m=new Date().getMonth();
 let cur=1;
@@ -544,7 +552,7 @@ function gradeForm(g,presetEc,o={}){
     if(kind==='todo'){
       if(!t){$('f-err').textContent='Écris ce qu’il y a à faire.';return}
       if(o.edit){Object.assign(state.todo.find(x=>x.id===o.edit.id)||{},{ec,t,d});toast('Devoir modifié')}
-      else{const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);newIds.add(id);state.todo.push({id,ec,t,d});toast('Devoir ajouté')}
+      else{const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);newIds.add(id);state.todo.push({id,ec,t,d,done:null});toast('Devoir ajouté')}
       lastEc=ec;commit();
       if(again)gradeForm(null,ec,{kind:'todo'});else closeSheet();
       return;
@@ -582,9 +590,16 @@ const countdown=d=>{const n=daysTo(d);return n<0?'Passé : ajoute ta note':n===0
 const tomorrow=()=>dOf(tOf(today())+DAY);
 /* ---------- Devoirs à faire (jamais comptés dans les moyennes, visibles dans tous les onglets) ---------- */
 function renderTodo(){
-  const list=state.todo.filter(x=>EC[x.ec].ue.prog===state.program||isDebt(EC[x.ec].ue)).sort(byDate);
-  $('tdw').hidden=!list.length;
-  $('td').innerHTML=list.map(x=>{const ec=EC[x.ec],n=daysTo(x.d);return `<div class="tdr"><button class="tdc" data-tc="${esc(x.id)}" aria-label="Marquer comme fait : ${esc(x.t)}"><i></i></button><button class="tdb" data-td="${esc(x.id)}"><span><b>${esc(x.t)}</b><small>${ec.ue.e} ${esc(ec.n)} · ${esc(fshort(x.d))}</small></span><span class="cd ${n<0?'low':''}">${n<0?'En retard':esc(countdown(x.d))}</span></button></div>`}).join('');
+  const all=state.todo.filter(x=>EC[x.ec].ue.prog===state.program||isDebt(EC[x.ec].ue)),list=all.filter(x=>!x.done).sort(byDate),fin=all.filter(x=>x.done).sort((a,b)=>a.done<b.done?1:a.done>b.done?-1:byDate(b,a));
+  const row=x=>{const ec=EC[x.ec],n=daysTo(x.d);return `<div class="tdr"><button class="tdc" data-tc="${esc(x.id)}" aria-label="${x.done?'Remettre à faire':'Marquer comme fait'} : ${esc(x.t)}"><i>${x.done?'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>':''}</i></button><button class="tdb" data-td="${esc(x.id)}"><span><b>${esc(x.t)}</b><small>${ec.ue.e} ${esc(ec.n)} · ${x.done?'fait le '+esc(fshort(x.done)):esc(fshort(x.d))}</small></span>${x.done?'':`<span class="cd ${n<0?'low':''}">${n<0?'En retard':esc(countdown(x.d))}</span>`}</button></div>`};
+  $('tdw').hidden=!all.length;
+  $('td').innerHTML=list.length?list.map(row).join(''):'<div class="empty">Rien à faire pour le moment, bravo !</div>';
+  $('tdd').hidden=!fin.length;$('tdn').textContent=fin.length;$('tdf').innerHTML=fin.map(row).join('');
+}
+function checkTodo(id){
+  const x=state.todo.find(y=>y.id===id);if(!x)return;
+  const was=x.done,set=v=>{const y=state.todo.find(z=>z.id===id);if(y){y.done=v;commit()}};
+  set(was?null:today());toast(was?'Devoir remis dans « À faire »':'Devoir terminé, bravo !',()=>set(was));
 }
 function dropTodo(id,msg){
   const x=state.todo.find(y=>y.id===id);if(!x)return;
@@ -750,7 +765,7 @@ $('addTop').addEventListener('click',()=>gradeForm());
 $('fab').addEventListener('click',()=>gradeForm());
 $('setBtn').addEventListener('click',()=>setSheet());
 document.addEventListener('click',e=>{
-  const tc=e.target.closest('[data-tc]');if(tc){dropTodo(tc.dataset.tc,'Devoir terminé, bravo !');return}
+  const tc=e.target.closest('[data-tc]');if(tc){checkTodo(tc.dataset.tc);return}
   const td=e.target.closest('[data-td]');if(td){const x=state.todo.find(y=>y.id===td.dataset.td);if(x)gradeForm(null,x.ec,{kind:'todo',edit:x});return}
   const u=e.target.closest('[data-u]');if(u){upSheet(u.dataset.u);return}
   const g=e.target.closest('[data-g]');if(g){const gr=state.grades.find(x=>x.id===g.dataset.g);if(gr)gradeForm(gr);return}

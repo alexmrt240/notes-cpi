@@ -26,7 +26,7 @@ Il y a un document par utilisateur, `users/{uid}`, que seul cet utilisateur peut
 - `ratt` : `{ueId: note}` (note de session 2, qui remplace la moyenne de l'UE).
 - `kept` : `{ue: {ueId: true}, ec: {ecId: note}}` (redoublement : UE validées l'an dernier, EC conservés avec leur note).
 - `debts` : `{ueId: {old, from, r}}` (dettes de CPI 1 repassées en CPI 2). `old` est la moyenne de l'UE l'an dernier (ou `null`), `from` le début de l'année scolaire : les notes de l'UE datées d'avant sont celles de l'an dernier et sont ignorées. `r` est la date du rattrapage de la dette (ou `null`), affichée dans « Prochains DS » tant qu'aucune note n'est entrée à cette date ou après.
-- `todo` : `[{id, ec, t, d}]` (devoirs non notés à faire). Un devoir coché est supprimé de la liste (annulable).
+- `todo` : `[{id, ec, t, d, done}]` (devoirs non notés). `done` est la date à laquelle le devoir a été coché, ou `null` s'il reste à faire.
 - `updated` : un `serverTimestamp`.
 
 Tout ce qui est lu passe par `clean()`, qui valide et nettoie les données. Les règles Firestore ne filtrent plus les champs, donc on peut en ajouter sans modifier les règles.
@@ -54,7 +54,7 @@ Elles sont définies dans `PROGRAMS`, avec `CPI1_SEMS` (semestres 1 et 2) et `CP
 - Dernières notes et Prochains DS (avec compte à rebours).
 - Fiche EC : simulateur « Et si… ? » et note nécessaire pour que l'UE atteigne 10.
 - Fiche UE : rattrapage et « déjà validée ».
-- Devoirs non notés : liste « À faire », visible dans tous les onglets, jamais comptée dans les moyennes.
+- Devoirs non notés : liste « À faire » et liste repliée « Terminés » (recocher remet à faire), visible dans tous les onglets, jamais comptée dans les moyennes.
 - Feuille « Redoublement ».
 - Feuille « Mes dettes » (CPI 2), section « Dettes de CPI 1 » et fiche de dette.
 - Réglages : apparence (auto, clair, sombre), police (6 choix), taille du texte (zoom), export et import JSON.
@@ -72,4 +72,4 @@ Elles sont définies dans `PROGRAMS`, avec `CPI1_SEMS` (semestres 1 et 2) et `CP
 - **Données saisies par les utilisateurs :** toujours échappées avec `esc()` avant d'être insérées dans du HTML.
 
 ## Tester
-Sers le dossier en local (`python3 -m http.server`) et ouvre-le avec une clé de test, ou en mode démo. Vérifie les moyennes à la main sur quelques notes. Teste sur une largeur de 390 px (iPhone) et de 1280 px (Mac), en clair et en sombre.
+Sers le dossier en local (`python3 -m http.server`) et ouvre-le avec une clé de test, ou en mode démo. Vérifie les moyennes à la main sur quelques notes. Teste sur une largeur de 390 px (iPhone) et de 1280 px (Mac), en clair et en sombre. Les champs de date s'affichent différemment dans Safari sur iPhone : vérifie-les dans le simulateur iOS.
