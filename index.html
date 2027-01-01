@@ -110,6 +110,18 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .done summary::-webkit-details-marker{display:none}
 .done .ueh{padding:8px 0}
 .ec.kept .eca{color:var(--mut)}
+.tdl{overflow:hidden}
+.tdr{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;border-top:1px solid var(--line)}
+.tdr:first-child{border-top:0}
+.tdc{width:52px;height:56px;display:grid;place-items:center}
+.tdc i{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);display:block}
+.tdc:hover i{background:var(--accs)}
+.tdb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;min-height:56px;padding:10px 14px 10px 0}
+.tdb b{display:block;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.tdb small{color:var(--mut);font-size:13px}
+.tdb .cd{font-size:14px;font-weight:700;color:var(--acc);white-space:nowrap}
+.tdb .cd.low{color:var(--bad)}
+.row1{grid-template-columns:minmax(0,1fr)!important}
 .dbn{margin:-6px 4px 14px}
 .mm{display:block;margin:4px auto 8px;text-align:center}
 .mmu{padding:6px 14px;margin-bottom:10px}
@@ -240,6 +252,7 @@ textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:v
         <div class="sub" id="gsub"></div>
         <div class="kpis" id="kpis"></div>
       </div>
+      <div id="tdw" hidden><h2>À faire</h2><div class="card tdl" id="td"></div></div>
       <div id="upw" hidden><h2>Prochains DS</h2><div class="recent" id="up"></div></div>
       <h2>Dernières notes</h2>
       <div class="recent" id="recent"></div>
@@ -321,7 +334,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 
 /* Début de l'année scolaire en cours (1er août) : sépare les notes de l'an dernier de celles de cette année */
 const yearStart=()=>{const d=new Date();return (d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01'};
-const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],kept:{ue:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ue)||{}).filter(([k,v])=>UE[k]&&v===true)),ec:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ec)||{}).filter(([k,v])=>EC[k]&&isFinite(v)&&v>=0&&v<=20).map(([k,v])=>[k,+v]))},upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v])),debts:Object.fromEntries(Object.entries((d&&d.debts)||{}).filter(([k,v])=>UE[k]&&v&&typeof v==='object').map(([k,v])=>[k,{old:typeof v.old==='number'&&v.old>=0&&v.old<10?v.old:null,from:/^\d{4}-\d\d-\d\d$/.test(v.from)?v.from:yearStart()}]))});
+const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],kept:{ue:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ue)||{}).filter(([k,v])=>UE[k]&&v===true)),ec:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ec)||{}).filter(([k,v])=>EC[k]&&isFinite(v)&&v>=0&&v<=20).map(([k,v])=>[k,+v]))},upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v])),debts:Object.fromEntries(Object.entries((d&&d.debts)||{}).filter(([k,v])=>UE[k]&&v&&typeof v==='object').map(([k,v])=>[k,{old:typeof v.old==='number'&&v.old>=0&&v.old<10?v.old:null,from:/^\d{4}-\d\d-\d\d$/.test(v.from)?v.from:yearStart(),r:/^\d{4}-\d\d-\d\d$/.test(v.r)?v.r:null}])),todo:Array.isArray(d&&d.todo)?d.todo.filter(x=>x&&EC[x.ec]&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({id:String(x.id),ec:String(x.ec),t:String(x.t||'Devoir').slice(0,120),d:x.d})):[]});
 let state=clean({});
 const m=new Date().getMonth();
 let cur=1;
@@ -379,6 +392,7 @@ function render(){
   const days=[...new Set(sorted.map(g=>g.d))];
   chartPts=days.map(d=>({d,v:avgOf(ues,sorted.filter(g=>g.d<=d),false)}));
   if(chartPts.length&&chartPts[chartPts.length-1].d<today())chartPts.push({d:today(),v:chartPts[chartPts.length-1].v});
+  renderTodo();
   renderUpcoming();
   hero();
   draw();
@@ -495,17 +509,30 @@ function gradeForm(g,presetEc,o={}){
   const ecId=g?g.ec:(presetEc||(lastEc&&EC[lastEc]&&semList.includes(semOf(EC[lastEc]))&&avail(EC[lastEc])?lastEc:first));
   const opts=semList.map(k=>SEMS[k].filter(ue=>ue.ecs.some(avail)).map(ue=>`<optgroup label="${semList.length>1?P.names[k]+' · ':''}UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.filter(avail).map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('')).join('')+debtUes(sem).map(ue=>`<optgroup label="Dette · UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('');
   const t0=g?g.t:item?item.t:'',d0=g?g.d:item?item.d:(lastDate||today());
-  const title=!isNew?'Modifier la note':o.edit?'Modifier le DS à venir':o.from?'Entrer ma note':'Ajouter';
+  const title=!isNew?'Modifier la note':o.edit&&kind==='todo'?'Modifier le devoir':o.edit?'Modifier le DS à venir':o.from?'Entrer ma note':'Ajouter';
   openSheet(`<div class="sh"><div><h3>${title}</h3><p>${P.label} · ${semName(sem)}</p></div><button class="x" data-close>Fermer</button></div>
   <form id="gf" novalidate>
-  ${isNew&&!item?`<div class="opt" id="f-kind"><button type="button" data-k="note" aria-pressed="${kind==='note'}">Note reçue</button><button type="button" data-k="up" aria-pressed="${kind==='up'}">DS à venir</button></div>`:''}
+  ${isNew&&!item?`<div class="opt" id="f-kind"><button type="button" data-k="note" aria-pressed="${kind==='note'}">Note reçue</button><button type="button" data-k="up" aria-pressed="${kind==='up'}">DS à venir</button><button type="button" data-k="todo" aria-pressed="${kind==='todo'}">Devoir</button></div>`:''}
   <label>Matière (EC)<select id="f-ec">${opts}</select></label>
-  <div class="row2"><label>Intitulé<input id="f-t" maxlength="40" placeholder="DS 1" value="${esc(t0)}"></label><label>Date du DS<input id="f-d" type="date" value="${esc(d0)}"></label></div>
+  <div class="row2" id="f-trow"><label><span id="f-tl">Intitulé</span><input id="f-t" maxlength="40" placeholder="DS 1" value="${esc(t0)}"></label><label><span id="f-dl">Date du DS</span><input id="f-d" type="date" value="${esc(d0)}"></label></div>
   <div class="row3" id="f-nrow"><label>Note<input id="f-n" inputmode="decimal" placeholder="14,5" value="${g?fnum(g.n):o.n!=null?fnum(o.n):''}"></label><label>Sur<input id="f-s" inputmode="decimal" value="${g?fnum(g.s):20}"></label><label>Coef du DS<input id="f-c" inputmode="decimal" value="${g?fnum(g.c):o.c!=null?fnum(o.c):1}"></label></div>
   <p class="err" id="f-err"></p><button class="primary" id="f-save">Enregistrer</button>
   ${isNew&&!o.edit?'<button type="button" class="primary ghostb" id="f-more">Enregistrer et ajouter une autre</button>':''}
+  ${o.edit&&kind==='todo'?'<button type="button" class="danger" id="t-del">Supprimer ce devoir</button>':''}
   ${isNew?'':'<button type="button" class="danger" id="f-del">Supprimer cette note</button>'}</form>`);
-  const setKind=k=>{kind=k;$('f-nrow').hidden=k==='up';$('f-save').textContent=k==='up'?'Ajouter à mes DS à venir':'Enregistrer';if($('f-more'))$('f-more').textContent=k==='up'?'Ajouter et en ajouter un autre':'Enregistrer et ajouter une autre';if($('f-kind'))$('f-kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('f-err').textContent=''};
+  const dv=$('f-d').value;
+  const setKind=k=>{
+    const was=kind,td=k==='todo';kind=k;
+    $('f-nrow').hidden=k!=='note';
+    $('f-trow').classList.toggle('row1',td);$('f-tl').textContent=td?'À faire':'Intitulé';$('f-dl').textContent=td?'Pour le':'Date du DS';
+    $('f-t').maxLength=td?120:40;$('f-t').placeholder=td?'Exos 3 à 7 du TD 2':'DS 1';
+    if(!td)$('f-t').value=$('f-t').value.slice(0,40);
+    if(!item){if(td&&$('f-d').value===dv)$('f-d').value=tomorrow();else if(!td&&was==='todo'&&$('f-d').value===tomorrow())$('f-d').value=dv}
+    $('f-save').textContent=td?(o.edit?'Enregistrer':'Ajouter à mes devoirs'):k==='up'?'Ajouter à mes DS à venir':'Enregistrer';
+    if($('f-more'))$('f-more').textContent=k==='note'?'Enregistrer et ajouter une autre':'Ajouter et en ajouter un autre';
+    if($('f-kind'))$('f-kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+    $('f-err').textContent='';
+  };
   setKind(kind);
   if($('f-kind'))$('f-kind').onclick=e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)};
   let again=false;
@@ -514,6 +541,14 @@ function gradeForm(g,presetEc,o={}){
     e.preventDefault();
     const ec=$('f-ec').value,d=$('f-d').value||today();
     let t=$('f-t').value.trim();
+    if(kind==='todo'){
+      if(!t){$('f-err').textContent='Écris ce qu’il y a à faire.';return}
+      if(o.edit){Object.assign(state.todo.find(x=>x.id===o.edit.id)||{},{ec,t,d});toast('Devoir modifié')}
+      else{const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);newIds.add(id);state.todo.push({id,ec,t,d});toast('Devoir ajouté')}
+      lastEc=ec;commit();
+      if(again)gradeForm(null,ec,{kind:'todo'});else closeSheet();
+      return;
+    }
     if(kind==='up'){
       if(!t)t='DS '+(gsOf(EC[ec].ue).filter(x=>x.ec===ec).length+state.upcoming.filter(x=>x.ec===ec&&(!o.edit||x.id!==o.edit.id)).length+1);
       if(o.edit){Object.assign(state.upcoming.find(x=>x.id===o.edit.id)||{},{ec,t,d});toast('DS à venir modifié')}
@@ -533,6 +568,7 @@ function gradeForm(g,presetEc,o={}){
     commit();
     if(again){gradeForm(null,ec);setTimeout(()=>{try{$('f-n').focus()}catch(_){}},50)}else closeSheet();
   });
+  if($('t-del'))$('t-del').onclick=()=>{closeSheet();dropTodo(o.edit.id,'Devoir supprimé')};
   if(!isNew)$('f-del').addEventListener('click',()=>{
     const i=state.grades.findIndex(x=>x.id===g.id);if(i<0)return;
     const [rm]=state.grades.splice(i,1);commit();closeSheet();
@@ -543,10 +579,25 @@ function gradeForm(g,presetEc,o={}){
 /* ---------- DS à venir ---------- */
 const daysTo=d=>Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5);
 const countdown=d=>{const n=daysTo(d);return n<0?'Passé : ajoute ta note':n===0?'Aujourd’hui':n===1?'Demain':'Dans '+n+' jours'};
+const tomorrow=()=>dOf(tOf(today())+DAY);
+/* ---------- Devoirs à faire (jamais comptés dans les moyennes, visibles dans tous les onglets) ---------- */
+function renderTodo(){
+  const list=state.todo.filter(x=>EC[x.ec].ue.prog===state.program||isDebt(EC[x.ec].ue)).sort(byDate);
+  $('tdw').hidden=!list.length;
+  $('td').innerHTML=list.map(x=>{const ec=EC[x.ec],n=daysTo(x.d);return `<div class="tdr"><button class="tdc" data-tc="${esc(x.id)}" aria-label="Marquer comme fait : ${esc(x.t)}"><i></i></button><button class="tdb" data-td="${esc(x.id)}"><span><b>${esc(x.t)}</b><small>${ec.ue.e} ${esc(ec.n)} · ${esc(fshort(x.d))}</small></span><span class="cd ${n<0?'low':''}">${n<0?'En retard':esc(countdown(x.d))}</span></button></div>`}).join('');
+}
+function dropTodo(id,msg){
+  const x=state.todo.find(y=>y.id===id);if(!x)return;
+  state.todo=state.todo.filter(y=>y.id!==id);commit();
+  toast(msg,()=>{state.todo.push(x);commit()});
+}
 function renderUpcoming(){
-  const list=state.upcoming.filter(u=>EC[u.ec]&&(isDebt(EC[u.ec].ue)?cur===0||semOf(EC[u.ec])===cur:cur===0?EC[u.ec].ue.prog===state.program:EC[u.ec].sem==cur)).sort((a,b)=>a.d<b.d?-1:1);
+  const list=state.upcoming.filter(u=>EC[u.ec]&&(isDebt(EC[u.ec].ue)?cur===0||semOf(EC[u.ec])===cur:cur===0?EC[u.ec].ue.prog===state.program:EC[u.ec].sem==cur)).map(u=>({d:u.d,at:`data-u="${esc(u.id)}"`,ue:EC[u.ec].ue,s:EC[u.ec].n,t:u.t}));
+  /* Rattrapage d'une dette : affiché jusqu'à ce qu'une note soit entrée à cette date ou après */
+  for(const ue of debtUes(cur)){const d=state.debts[ue.id].r;if(d&&!gsOf(ue).some(g=>g.d>=d))list.push({d,at:`data-ue="${ue.id}"`,ue,s:ue.n,t:'Rattrapage de la dette'})}
+  list.sort(byDate);
   $('upw').hidden=!list.length;
-  $('up').innerHTML=list.map(u=>{const ec=EC[u.ec],n=daysTo(u.d);return `<button class="rc upc ${n<0?'late':''}" data-u="${esc(u.id)}" style="--h:${ec.ue.h}"><div class="s">${ec.ue.e} ${esc(ec.n)}</div><div class="t">${esc(u.t)}</div><div class="d">${esc(fdate(u.d))}</div><div class="v cd">${esc(countdown(u.d))}</div></button>`}).join('');
+  $('up').innerHTML=list.map(u=>`<button class="rc upc ${daysTo(u.d)<0?'late':''}" ${u.at} style="--h:${u.ue.h}"><div class="s">${u.ue.e} ${esc(u.s)}</div><div class="t">${esc(u.t)}</div><div class="d">${esc(fdate(u.d))}</div><div class="v cd">${esc(countdown(u.d))}</div></button>`).join('');
 }
 function upSheet(id){
   const u=state.upcoming.find(x=>x.id===id);if(!u)return;const ec=EC[u.ec];
@@ -597,32 +648,39 @@ function ecSheet(id){
 
 const OLDERR='Entre une note entre 0 et 9,99. À 10 ou plus, l’UE est validée : ce n’est pas une dette.';
 function setOld(id,txt){const t=String(txt).trim(),v=t===''?null:num(t);if(v!==null&&!(v>=0&&v<10))return false;state.debts[id].old=v;commit();return true}
+function setResit(id,v){state.debts[id].r=v||null;commit();toast(v?'Rattrapage ajouté à tes prochains DS':'Date de rattrapage retirée')}
 function debtUeSheet(ue){
   const gs=gsOf(ue),i=debtInfo(ue,gs);
   const msg=i.now==null?`Dette à repasser : à 10 ou plus cette année, tu récupères ses ${ue.ects} ECTS.`:i.best>=10?`Dette rattrapée : ses ${ue.ects} ECTS sont récupérés.`:`Toujours en dette : il faut au moins 10 pour récupérer ses ${ue.ects} ECTS.`;
   openSheet(`<div class="sh"><div><h3>${ue.e} ${esc(ue.n)}</h3><p>Dette de ${PROGRAMS[ue.prog].label} · UE ${ue.id} · ${PROGRAMS[ue.prog].names[ue.sem]} · ${ue.ects} ECTS</p></div><button class="x" data-close>Fermer</button></div>
   <div class="big ${i.best!=null&&i.best<10?'low':''}">${fmt(i.best)}<small>/20</small></div><div class="sub">La meilleure des deux années est gardée</div><div class="note ${i.st[0]==='debt'?'bad':''}">${msg}</div>
   <div class="card" style="padding:4px 12px"><table><thead><tr><th>EC</th><th class="n">Coef</th><th class="n">Moyenne</th></tr></thead><tbody>${ue.ecs.map(ec=>{const v=ecAvg(ec.id,gs);return `<tr><td>${esc(ec.n)}</td><td class="n">${ec.c}</td><td class="n ${v!=null&&v<10?'low':''}">${fmt(v)}</td></tr>`}).join('')}<tr><td><b>Cette année</b></td><td></td><td class="n"><b>${fmt(i.now)}</b></td></tr><tr><td><b>L’an dernier</b></td><td></td><td class="n"><b>${fmt(i.old)}</b></td></tr></tbody></table></div>
-  <form id="df" novalidate style="margin-top:16px"><div class="inl"><label>Moyenne de l’UE l’an dernier (facultatif)<input id="d-o" inputmode="decimal" placeholder="Ex. 8,5" value="${i.old!=null?fnum(i.old):''}"></label><button>OK</button></div><p class="err" id="d-err"></p></form>
+  <button class="primary" id="d-add" style="margin-top:14px">Ajouter une note</button>
+  <form id="d-rf" novalidate style="margin-top:16px"><label>Date du rattrapage (s’affiche dans « Prochains DS »)<input id="d-r" type="date" value="${esc(state.debts[ue.id].r||'')}"></label></form>
+  <form id="df" novalidate><div class="inl"><label>Moyenne de l’UE l’an dernier (facultatif)<input id="d-o" inputmode="decimal" placeholder="Ex. 8,5" value="${i.old!=null?fnum(i.old):''}"></label><button>OK</button></div><p class="err" id="d-err"></p></form>
   <button class="danger" id="d-x">Retirer de mes dettes</button>`);
   $('df').addEventListener('submit',e=>{e.preventDefault();if(!setOld(ue.id,$('d-o').value)){$('d-err').textContent=OLDERR;return}debtUeSheet(ue);toast('Note de l’an dernier enregistrée')});
+  $('d-add').onclick=()=>gradeForm(null,ue.ecs[0].id);
+  $('d-rf').addEventListener('submit',e=>e.preventDefault());
+  $('d-r').addEventListener('change',e=>setResit(ue.id,e.target.value));
   $('d-x').onclick=()=>{const was=state.debts[ue.id];delete state.debts[ue.id];commit();closeSheet();toast('UE '+ue.id+' retirée de tes dettes',()=>{state.debts[ue.id]=was;commit()})};
 }
 function debtSheet(){
   const P=PROGRAMS[PREV[state.program]];if(!P)return;
   const body=Object.keys(P.sems).map(Number).map(k=>`<h2>${P.names[k]}<span class="sub"> · à repasser pendant le ${PROGRAMS[state.program].names[k+2]}</span></h2>`+P.sems[k].map(ue=>{
     const d=state.debts[ue.id];
-    return `<div class="card mmu" style="--h:${ue.h}"><label class="sw"><span><b>${ue.e} ${esc(ue.n)}</b><small>UE ${ue.id} · ${ue.ects} ECTS · à repasser</small></span><input type="checkbox" data-du="${ue.id}" ${d?'checked':''}><i></i></label>${d?`<label class="mmn">Ta moyenne de l’an dernier (/20, facultatif)<input inputmode="decimal" placeholder="Ex. 8,5" data-dn="${ue.id}" value="${d.old!=null?fnum(d.old):''}"></label>`:''}</div>`}).join('')).join('');
+    return `<div class="card mmu" style="--h:${ue.h}"><label class="sw"><span><b>${ue.e} ${esc(ue.n)}</b><small>UE ${ue.id} · ${ue.ects} ECTS · à repasser</small></span><input type="checkbox" data-du="${ue.id}" ${d?'checked':''}><i></i></label>${d?`<label class="mmn">Ta moyenne de l’an dernier (/20, facultatif)<input inputmode="decimal" placeholder="Ex. 8,5" data-dn="${ue.id}" value="${d.old!=null?fnum(d.old):''}"></label><label class="mmn">Date du rattrapage, si tu la connais<input type="date" data-dr="${ue.id}" value="${esc(d.r||'')}"></label>`:''}</div>`}).join('')).join('');
   openSheet(`<div class="sh"><div><h3>Mes dettes de ${P.label}</h3><p>Coche les UE que tu repasses cette année</p></div><button class="x" data-close>Fermer</button></div>
   <div class="note">Tu repasses <b>toute l’UE</b> en même temps que les ${P.label}, et la <b>meilleure moyenne</b> des deux années est gardée. Tes dettes ne comptent pas dans ta moyenne de ${PROGRAMS[state.program].label}.</div>
   <form id="dbf" novalidate>${body}</form>`);
   $('dbf').addEventListener('change',e=>{
     const t=e.target,id=t.dataset.du;
     if(id){
-      if(t.checked){const from=yearStart(),a=ueAvg(UE[id],state.grades.filter(g=>g.d<from));state.debts[id]={old:a!=null&&a<10?Math.floor(a*100+1e-9)/100:null,from}}
+      if(t.checked){const from=yearStart(),a=ueAvg(UE[id],state.grades.filter(g=>g.d<from));state.debts[id]={old:a!=null&&a<10?Math.floor(a*100+1e-9)/100:null,from,r:null}}
       else{const was=state.debts[id];delete state.debts[id];toast('UE '+id+' retirée de tes dettes',()=>{state.debts[id]=was;commit();if($('dbf'))debtSheet()})}
       const y=sheet.scrollTop;commit();debtSheet();sheet.scrollTop=y;return;
     }
+    if(t.dataset.dr){setResit(t.dataset.dr,t.value);return}
     if(t.dataset.dn){const ok=setOld(t.dataset.dn,t.value);if(ok)toast('Note de l’an dernier enregistrée');else toast(OLDERR)}
   });
   $('dbf').addEventListener('submit',e=>e.preventDefault());
@@ -692,6 +750,8 @@ $('addTop').addEventListener('click',()=>gradeForm());
 $('fab').addEventListener('click',()=>gradeForm());
 $('setBtn').addEventListener('click',()=>setSheet());
 document.addEventListener('click',e=>{
+  const tc=e.target.closest('[data-tc]');if(tc){dropTodo(tc.dataset.tc,'Devoir terminé, bravo !');return}
+  const td=e.target.closest('[data-td]');if(td){const x=state.todo.find(y=>y.id===td.dataset.td);if(x)gradeForm(null,x.ec,{kind:'todo',edit:x});return}
   const u=e.target.closest('[data-u]');if(u){upSheet(u.dataset.u);return}
   const g=e.target.closest('[data-g]');if(g){const gr=state.grades.find(x=>x.id===g.dataset.g);if(gr)gradeForm(gr);return}
   const ec=e.target.closest('[data-ec]');if(ec){ecSheet(ec.dataset.ec);return}
@@ -762,7 +822,7 @@ function commit(){
   clearTimeout(deb);deb=setTimeout(()=>{
     if(!ref)return;
     localDirty=false;
-    fb.F.setDoc(ref,{program:state.program,name:state.name,grades:state.grades,upcoming:state.upcoming,kept:state.kept,ratt:state.ratt,debts:state.debts,updated:fb.F.serverTimestamp()})
+    fb.F.setDoc(ref,{program:state.program,name:state.name,grades:state.grades,upcoming:state.upcoming,kept:state.kept,ratt:state.ratt,debts:state.debts,todo:state.todo,updated:fb.F.serverTimestamp()})
       .catch(err=>setSync(err&&err.code==='permission-denied'?'Enregistrement refusé : les règles Firestore doivent être mises à jour':'Enregistrement impossible : vérifie ta connexion'));
   },350);
 }
@@ -810,16 +870,16 @@ function startUser(u){
     if(!snap.metadata.hasPendingWrites&&!localDirty){
       if(snap.exists()){
         const remote=clean(snap.data());
-        if(!known&&offlineEdits){for(const g of state.grades)if(newIds.has(g.id)&&!remote.grades.some(x=>x.id===g.id))remote.grades.push(g)}
+        if(!known&&offlineEdits){for(const g of state.grades)if(newIds.has(g.id)&&!remote.grades.some(x=>x.id===g.id))remote.grades.push(g);for(const x of state.todo)if(newIds.has(x.id)&&!remote.todo.some(y=>y.id===x.id))remote.todo.push(x)}
         state=remote;known=true;
         if(offlineEdits){offlineEdits=false;commit()}
       }else if(pendingProfile){
         /* Nouveau compte : on crée le document tout de suite, sans attendre le serveur */
-        const keep=state.grades.filter(g=>newIds.has(g.id));
-        state=clean(pendingProfile);state.grades.push(...keep);pendingProfile=null;known=true;offlineEdits=false;commit();
+        const keep=state.grades.filter(g=>newIds.has(g.id)),keepT=state.todo.filter(x=>newIds.has(x.id));
+        state=clean(pendingProfile);state.grades.push(...keep);state.todo.push(...keepT);pendingProfile=null;known=true;offlineEdits=false;commit();
       }else if(fromServer){
-        const keep=state.grades.filter(g=>newIds.has(g.id));
-        state=clean({});state.grades.push(...keep);known=true;offlineEdits=false;commit();
+        const keep=state.grades.filter(g=>newIds.has(g.id)),keepT=state.todo.filter(x=>newIds.has(x.id));
+        state=clean({});state.grades.push(...keep);state.todo.push(...keepT);known=true;offlineEdits=false;commit();
       }else if(!shown)return;
       clearTimeout(timer);showNow();render();
     }

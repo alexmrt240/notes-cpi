@@ -25,7 +25,8 @@ Il y a un document par utilisateur, `users/{uid}`, que seul cet utilisateur peut
 - `upcoming` : `[{id, ec, t, d}]` (DS à venir).
 - `ratt` : `{ueId: note}` (note de session 2, qui remplace la moyenne de l'UE).
 - `kept` : `{ue: {ueId: true}, ec: {ecId: note}}` (redoublement : UE validées l'an dernier, EC conservés avec leur note).
-- `debts` : `{ueId: {old, from}}` (dettes de CPI 1 repassées en CPI 2). `old` est la moyenne de l'UE l'an dernier (ou `null`), `from` le début de l'année scolaire : les notes de l'UE datées d'avant sont celles de l'an dernier et sont ignorées.
+- `debts` : `{ueId: {old, from, r}}` (dettes de CPI 1 repassées en CPI 2). `old` est la moyenne de l'UE l'an dernier (ou `null`), `from` le début de l'année scolaire : les notes de l'UE datées d'avant sont celles de l'an dernier et sont ignorées. `r` est la date du rattrapage de la dette (ou `null`), affichée dans « Prochains DS » tant qu'aucune note n'est entrée à cette date ou après.
+- `todo` : `[{id, ec, t, d}]` (devoirs non notés à faire). Un devoir coché est supprimé de la liste (annulable).
 - `updated` : un `serverTimestamp`.
 
 Tout ce qui est lu passe par `clean()`, qui valide et nettoie les données. Les règles Firestore ne filtrent plus les champs, donc on peut en ajouter sans modifier les règles.
@@ -53,6 +54,7 @@ Elles sont définies dans `PROGRAMS`, avec `CPI1_SEMS` (semestres 1 et 2) et `CP
 - Dernières notes et Prochains DS (avec compte à rebours).
 - Fiche EC : simulateur « Et si… ? » et note nécessaire pour que l'UE atteigne 10.
 - Fiche UE : rattrapage et « déjà validée ».
+- Devoirs non notés : liste « À faire », visible dans tous les onglets, jamais comptée dans les moyennes.
 - Feuille « Redoublement ».
 - Feuille « Mes dettes » (CPI 2), section « Dettes de CPI 1 » et fiche de dette.
 - Réglages : apparence (auto, clair, sombre), police (6 choix), taille du texte (zoom), export et import JSON.
