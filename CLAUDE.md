@@ -49,12 +49,13 @@ Elles sont définies dans `PROGRAMS`, avec `CPI1_SEMS` (semestres 1 et 2) et `CP
 ## Fonctions existantes
 - Inscription et connexion, mot de passe oublié, suppression du compte.
 - Choix de la formation (CPI 1 ou CPI 2).
+- Deux pages avec une barre en bas (`setPage`) : **Notes** (courbe, moyennes, dernières notes, UE, dettes) et **Agenda** (à faire, prochains DS, devoirs terminés, pour toute l'année). Le bouton + ajoute une note côté Notes, un devoir ou un DS à venir côté Agenda. La pastille compte les devoirs en retard, pour aujourd'hui ou pour demain.
 - Onglets S1/S2 (ou S3/S4) et Année.
 - Courbe de la moyenne : interpolation monotone sur un axe en temps réel, avec un curseur jour par jour (`scrubDay`).
 - Dernières notes et Prochains DS (avec compte à rebours).
 - Fiche EC : simulateur « Et si… ? » et note nécessaire pour que l'UE atteigne 10.
 - Fiche UE : rattrapage et « déjà validée ».
-- Devoirs non notés : liste « À faire » et liste repliée « Terminés » (recocher remet à faire), visible dans tous les onglets, jamais comptée dans les moyennes.
+- Devoirs non notés : liste « À faire » et liste repliée « Terminés » (recocher remet à faire), jamais comptée dans les moyennes.
 - Feuille « Redoublement ».
 - Feuille « Mes dettes » (CPI 2), section « Dettes de CPI 1 » et fiche de dette.
 - Réglages : apparence (auto, clair, sombre), police (6 choix), taille du texte (zoom), export et import JSON.

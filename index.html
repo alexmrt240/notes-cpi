@@ -34,7 +34,7 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--font,'Figtree'),Figtree,-apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
-.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:1180px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(150px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:6px 0 14px}
 .top h1{margin:0;text-align:center;font-size:19px;font-weight:700}
 .round{width:46px;height:46px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:26px;font-weight:600;color:var(--acc)}
@@ -121,6 +121,21 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .tdb small{color:var(--mut);font-size:13px}
 .tdb .cd{font-size:14px;font-weight:700;color:var(--acc);white-space:nowrap}
 .tdb .cd.low{color:var(--bad)}
+.agenda{display:grid;gap:4px 18px}
+.agenda .recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;margin:0;padding:0}
+.agenda .recent .empty{grid-column:1/-1}
+.agenda .rc{width:auto;display:flex;flex-direction:column;justify-content:flex-start}
+.agenda .rc .t{white-space:normal}
+.agenda h2{margin-top:10px}
+@media(min-width:900px){.agenda{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.wrap.ag .top{grid-template-columns:1fr auto}
+.wrap.ag .top h1{text-align:left;font-size:28px;font-weight:800;letter-spacing:-.01em;padding-left:4px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;gap:6px;background:var(--card2);border-top:1px solid var(--line);padding:6px 16px calc(6px + env(safe-area-inset-bottom))}
+.nav button{position:relative;flex:1;max-width:190px;min-height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:700;color:var(--mut)}
+.nav svg{width:24px;height:24px}
+.nav button[aria-current]{color:var(--acc)}
+.bdg{position:absolute;top:2px;left:calc(50% + 6px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:light-dark(#d9463b,#c93a30);color:#fff;font-size:12px;line-height:19px;text-align:center}
+@media(min-width:900px){.nav{left:50%;right:auto;transform:translateX(-50%);bottom:18px;border:1px solid var(--line);border-radius:20px;padding:5px;box-shadow:0 8px 28px rgb(10 30 60/.16)}.nav button{flex:none;width:130px}}
 .tdd{margin:10px 0 0}
 .tdd .tdr{margin:0 -12px}
 .tdd .tdc i{background:var(--acc);color:#fff;display:grid;place-items:center}
@@ -186,9 +201,9 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .inl label{flex:1;margin:0}
 .inl button{height:48px;padding:0 16px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700}
 .inl button.ghost{background:var(--card);color:var(--ink)}
-.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 16px;display:flex;gap:14px;align-items:center;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 16px;display:flex;gap:14px;align-items:center;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
 .toast button{color:var(--acc);font-weight:800;min-height:36px}
-.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;box-shadow:0 8px 24px rgb(43 155 230/.4);display:grid;place-items:center;z-index:5}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:50%;background:var(--acc);color:#fff;font-size:32px;box-shadow:0 8px 24px rgb(43 155 230/.4);display:grid;place-items:center;z-index:5}
 svg text{font:600 12px var(--font,'Figtree'),sans-serif;fill:var(--mut)}
 @media(min-width:900px){.fab{display:none}}
 @media(max-width:899px){#addTop{display:none}}
@@ -244,14 +259,14 @@ textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:v
 <div class="wrap" id="app" hidden>
   <header class="top">
     <div class="seg" role="tablist" aria-label="Semestre"></div>
-    <h1>Notes</h1>
+    <h1 id="ttl">Notes</h1>
     <div class="acts"><button class="round" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button><button class="round" id="addTop" aria-label="Ajouter une note">+</button></div>
   </header>
-  <div class="search">
+  <div class="search" id="srch">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Rechercher une matière ou une note…" autocomplete="off">
   </div>
-  <main class="grid">
+  <main class="grid" id="pgN">
     <section class="left">
       <div class="hero">
         <div class="fig" tabindex="0" aria-label="Courbe de ta moyenne : glisse ou utilise les flèches pour voir ta moyenne à une date"><svg id="chart" aria-label="Évolution de la moyenne générale"></svg></div>
@@ -260,15 +275,22 @@ textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:v
         <div class="sub" id="gsub"></div>
         <div class="kpis" id="kpis"></div>
       </div>
-      <div id="tdw" hidden><h2>À faire</h2><div class="card tdl" id="td"></div><details class="done tdd" id="tdd"><summary><span>Terminés</span><span class="pill ok" id="tdn"></span></summary><div id="tdf"></div></details></div>
-      <div id="upw" hidden><h2>Prochains DS</h2><div class="recent" id="up"></div></div>
       <h2>Dernières notes</h2>
       <div class="recent" id="recent"></div>
     </section>
     <section class="right" id="ues"></section>
   </main>
+  <main class="agenda" id="pgA" hidden>
+    <section><h2>À faire</h2><div class="card tdl" id="td"></div></section>
+    <section><h2>Prochains DS</h2><div class="recent" id="up"></div></section>
+    <section><details class="done tdd" id="tdd"><summary><span>Devoirs terminés</span><span class="pill ok" id="tdn"></span></summary><div id="tdf"></div></details></section>
+  </main>
   <footer class="foot"><span id="sync"></span></footer>
 </div>
+<nav class="nav" id="nav" aria-label="Pages" hidden>
+  <button data-pg="notes" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg>Notes</button>
+  <button data-pg="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M8.5 13.5l2.5 2.5 4.5-4.5"/></svg>Agenda<span class="bdg" id="bdg" hidden></span></button>
+</nav>
 <button class="fab" id="fab" aria-label="Ajouter une note" hidden>+</button>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -509,18 +531,19 @@ function gradeForm(g,presetEc,o={}){
   const isNew=!g,P=PROGRAMS[state.program],keys=Object.keys(SEMS).map(Number);
   let kind=o.kind||'note';
   const item=o.edit||o.from||null;
-  const sem=g?semOf(EC[g.ec]):presetEc?semOf(EC[presetEc]):cur;
-  const semList=sem===0?keys:[sem];
+  const agd=kind!=='note';
+  const sem=agd?0:g?semOf(EC[g.ec]):presetEc?semOf(EC[presetEc]):cur;
+  const semList=sem===0?(keys.includes(cur)?[cur,...keys.filter(k=>k!==cur)]:keys):[sem];
   const avail=ec=>ec.id===(g&&g.ec)||(!ueDone(EC[ec.id].ue)&&!isKept(ec.id));
   const firstEc=semList.flatMap(k=>SEMS[k].flatMap(u=>u.ecs)).find(avail);
   const first=(firstEc||SEMS[semList[0]][0].ecs[0]).id;
   const ecId=g?g.ec:(presetEc||(lastEc&&EC[lastEc]&&semList.includes(semOf(EC[lastEc]))&&avail(EC[lastEc])?lastEc:first));
   const opts=semList.map(k=>SEMS[k].filter(ue=>ue.ecs.some(avail)).map(ue=>`<optgroup label="${semList.length>1?P.names[k]+' · ':''}UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.filter(avail).map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('')).join('')+debtUes(sem).map(ue=>`<optgroup label="Dette · UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('');
   const t0=g?g.t:item?item.t:'',d0=g?g.d:item?item.d:(lastDate||today());
-  const title=!isNew?'Modifier la note':o.edit&&kind==='todo'?'Modifier le devoir':o.edit?'Modifier le DS à venir':o.from?'Entrer ma note':'Ajouter';
-  openSheet(`<div class="sh"><div><h3>${title}</h3><p>${P.label} · ${semName(sem)}</p></div><button class="x" data-close>Fermer</button></div>
+  const title=!isNew?'Modifier la note':!agd&&!item?'Ajouter une note':o.edit&&kind==='todo'?'Modifier le devoir':o.edit?'Modifier le DS à venir':o.from?'Entrer ma note':'Ajouter';
+  openSheet(`<div class="sh"><div><h3>${title}</h3><p>${P.label}${agd?'':' · '+semName(sem)}</p></div><button class="x" data-close>Fermer</button></div>
   <form id="gf" novalidate>
-  ${isNew&&!item?`<div class="opt" id="f-kind"><button type="button" data-k="note" aria-pressed="${kind==='note'}">Note reçue</button><button type="button" data-k="up" aria-pressed="${kind==='up'}">DS à venir</button><button type="button" data-k="todo" aria-pressed="${kind==='todo'}">Devoir</button></div>`:''}
+  ${agd&&!item?`<div class="opt" id="f-kind"><button type="button" data-k="todo" aria-pressed="${kind==='todo'}">Devoir</button><button type="button" data-k="up" aria-pressed="${kind==='up'}">DS à venir</button></div>`:''}
   <label>Matière (EC)<select id="f-ec">${opts}</select></label>
   <div class="row2" id="f-trow"><label><span id="f-tl">Intitulé</span><input id="f-t" maxlength="40" placeholder="DS 1" value="${esc(t0)}"></label><label><span id="f-dl">Date du DS</span><input id="f-d" type="date" value="${esc(d0)}"></label></div>
   <div class="row3" id="f-nrow"><label>Note<input id="f-n" inputmode="decimal" placeholder="14,5" value="${g?fnum(g.n):o.n!=null?fnum(o.n):''}"></label><label>Sur<input id="f-s" inputmode="decimal" value="${g?fnum(g.s):20}"></label><label>Coef du DS<input id="f-c" inputmode="decimal" value="${g?fnum(g.c):o.c!=null?fnum(o.c):1}"></label></div>
@@ -588,12 +611,12 @@ function gradeForm(g,presetEc,o={}){
 const daysTo=d=>Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5);
 const countdown=d=>{const n=daysTo(d);return n<0?'Passé : ajoute ta note':n===0?'Aujourd’hui':n===1?'Demain':'Dans '+n+' jours'};
 const tomorrow=()=>dOf(tOf(today())+DAY);
-/* ---------- Devoirs à faire (jamais comptés dans les moyennes, visibles dans tous les onglets) ---------- */
+/* ---------- Devoirs à faire (jamais comptés dans les moyennes) ---------- */
 function renderTodo(){
   const all=state.todo.filter(x=>EC[x.ec].ue.prog===state.program||isDebt(EC[x.ec].ue)),list=all.filter(x=>!x.done).sort(byDate),fin=all.filter(x=>x.done).sort((a,b)=>a.done<b.done?1:a.done>b.done?-1:byDate(b,a));
   const row=x=>{const ec=EC[x.ec],n=daysTo(x.d);return `<div class="tdr"><button class="tdc" data-tc="${esc(x.id)}" aria-label="${x.done?'Remettre à faire':'Marquer comme fait'} : ${esc(x.t)}"><i>${x.done?'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>':''}</i></button><button class="tdb" data-td="${esc(x.id)}"><span><b>${esc(x.t)}</b><small>${ec.ue.e} ${esc(ec.n)} · ${x.done?'fait le '+esc(fshort(x.done)):esc(fshort(x.d))}</small></span>${x.done?'':`<span class="cd ${n<0?'low':''}">${n<0?'En retard':esc(countdown(x.d))}</span>`}</button></div>`};
-  $('tdw').hidden=!all.length;
-  $('td').innerHTML=list.length?list.map(row).join(''):'<div class="empty">Rien à faire pour le moment, bravo !</div>';
+  const urg=list.filter(x=>daysTo(x.d)<=1).length;$('bdg').hidden=!urg;$('bdg').textContent=urg;$('bdg').setAttribute('aria-label',urg+(urg>1?' devoirs urgents':' devoir urgent'));
+  $('td').innerHTML=list.length?list.map(row).join(''):`<div class="empty">${fin.length?'Rien à faire pour le moment, bravo !':'Aucun devoir. Ajoute-en un avec le bouton +'}</div>`;
   $('tdd').hidden=!fin.length;$('tdn').textContent=fin.length;$('tdf').innerHTML=fin.map(row).join('');
 }
 function checkTodo(id){
@@ -607,12 +630,11 @@ function dropTodo(id,msg){
   toast(msg,()=>{state.todo.push(x);commit()});
 }
 function renderUpcoming(){
-  const list=state.upcoming.filter(u=>EC[u.ec]&&(isDebt(EC[u.ec].ue)?cur===0||semOf(EC[u.ec])===cur:cur===0?EC[u.ec].ue.prog===state.program:EC[u.ec].sem==cur)).map(u=>({d:u.d,at:`data-u="${esc(u.id)}"`,ue:EC[u.ec].ue,s:EC[u.ec].n,t:u.t}));
+  const list=state.upcoming.filter(u=>EC[u.ec]&&(isDebt(EC[u.ec].ue)||EC[u.ec].ue.prog===state.program)).map(u=>({d:u.d,at:`data-u="${esc(u.id)}"`,ue:EC[u.ec].ue,s:EC[u.ec].n,t:u.t}));
   /* Rattrapage d'une dette : affiché jusqu'à ce qu'une note soit entrée à cette date ou après */
-  for(const ue of debtUes(cur)){const d=state.debts[ue.id].r;if(d&&!gsOf(ue).some(g=>g.d>=d))list.push({d,at:`data-ue="${ue.id}"`,ue,s:ue.n,t:'Rattrapage de la dette'})}
+  for(const ue of debtUes(0)){const d=state.debts[ue.id].r;if(d&&!gsOf(ue).some(g=>g.d>=d))list.push({d,at:`data-ue="${ue.id}"`,ue,s:ue.n,t:'Rattrapage de la dette'})}
   list.sort(byDate);
-  $('upw').hidden=!list.length;
-  $('up').innerHTML=list.map(u=>`<button class="rc upc ${daysTo(u.d)<0?'late':''}" ${u.at} style="--h:${u.ue.h}"><div class="s">${u.ue.e} ${esc(u.s)}</div><div class="t">${esc(u.t)}</div><div class="d">${esc(fdate(u.d))}</div><div class="v cd">${esc(countdown(u.d))}</div></button>`).join('');
+  $('up').innerHTML=list.map(u=>`<button class="rc upc ${daysTo(u.d)<0?'late':''}" ${u.at} style="--h:${u.ue.h}"><div class="s">${u.ue.e} ${esc(u.s)}</div><div class="t">${esc(u.t)}</div><div class="d">${esc(fdate(u.d))}</div><div class="v cd">${esc(countdown(u.d))}</div></button>`).join('')||'<div class="empty">Aucun DS prévu. Ajoute-le avec le bouton +</div>';
 }
 function upSheet(id){
   const u=state.upcoming.find(x=>x.id===id);if(!u)return;const ec=EC[u.ec];
@@ -759,10 +781,22 @@ function toast(msg,undo){
   clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500);
 }
 
+/* ---------- Pages : Notes et Agenda ---------- */
+let page='notes';
+function setPage(p){
+  page=p;const ag=p==='agenda';scrubDay=null;
+  $('pgN').hidden=ag;$('pgA').hidden=!ag;$('srch').hidden=ag;document.querySelector('.seg').hidden=ag;
+  $('app').classList.toggle('ag',ag);$('ttl').textContent=ag?'Agenda':'Notes';
+  const l=ag?'Ajouter un devoir ou un DS à venir':'Ajouter une note';$('fab').setAttribute('aria-label',l);$('addTop').setAttribute('aria-label',l);
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.pg===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  render();scrollTo(0,0);
+}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPage(b.dataset.pg)});
+const addNew=()=>page==='agenda'?gradeForm(null,null,{kind:'todo'}):gradeForm();
 document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.s;ls.set('cpi-sem-'+state.program,cur);scrubDay=null;render()});
 $('q').addEventListener('input',e=>{query=e.target.value;render()});
-$('addTop').addEventListener('click',()=>gradeForm());
-$('fab').addEventListener('click',()=>gradeForm());
+$('addTop').addEventListener('click',addNew);
+$('fab').addEventListener('click',addNew);
 $('setBtn').addEventListener('click',()=>setSheet());
 document.addEventListener('click',e=>{
   const tc=e.target.closest('[data-tc]');if(tc){checkTodo(tc.dataset.tc);return}
@@ -841,7 +875,7 @@ function commit(){
       .catch(err=>setSync(err&&err.code==='permission-denied'?'Enregistrement refusé : les règles Firestore doivent être mises à jour':'Enregistrement impossible : vérifie ta connexion'));
   },350);
 }
-function show(view){$('auth').hidden=view!=='auth';$('app').hidden=view!=='app';$('fab').hidden=view!=='app';$('boot').hidden=true}
+function show(view){$('auth').hidden=view!=='auth';$('app').hidden=view!=='app';$('fab').hidden=$('nav').hidden=view!=='app';$('boot').hidden=true}
 
 const AUTHERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'Aucun compte avec cet e-mail.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail. Connecte-toi.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/too-many-requests':'Trop de tentatives. Réessaie dans quelques minutes.','auth/network-request-failed':'Pas de connexion Internet.'};
 let mode='in';
@@ -916,7 +950,7 @@ if(DEMO){
     fb={A,F,auth:A.getAuth(app),db};
     A.onAuthStateChanged(fb.auth,u=>{
       unsub&&unsub();unsub=null;ref=null;
-      if(u)startUser(u);else{state=clean({});show('auth')}
+      if(u)startUser(u);else{state=clean({});setPage('notes');show('auth')}
     });
   }catch(e){$('boot').textContent='Impossible de charger l’app. Vérifie ta connexion Internet puis rouvre-la.'}
 }
