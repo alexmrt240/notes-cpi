@@ -94,9 +94,6 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .chip:hover{outline:1px solid var(--acc)}
 .fig{touch-action:pan-y;cursor:crosshair;border-radius:12px}
 .fig:focus-visible{outline:2px solid var(--acc)}
-.upc .cd{font-size:20px}
-.upc.late{border-style:dashed}
-.upc.late .cd{color:var(--bad);font-size:16px}
 .semh{display:flex;justify-content:space-between;align-items:baseline;margin:26px 4px 12px;font-size:20px}
 .semh small{font-size:13px;opacity:.7}
 .simr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:15px;flex-wrap:wrap}
@@ -121,13 +118,18 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .tdb small{color:var(--mut);font-size:13px}
 .tdb .cd{font-size:14px;font-weight:700;color:var(--acc);white-space:nowrap}
 .tdb .cd.low{color:var(--bad)}
-.agenda{display:grid;gap:4px 18px}
-.agenda .recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;margin:0;padding:0}
-.agenda .recent .empty{grid-column:1/-1}
-.agenda .rc{width:auto;display:flex;flex-direction:column;justify-content:flex-start}
-.agenda .rc .t{white-space:normal}
-.agenda h2{margin-top:10px}
-@media(min-width:900px){.agenda{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.agenda{max-width:720px;margin:0 auto}
+.day{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:20px 4px 8px}
+.day:first-child{margin-top:4px}
+.day span:first-child{display:inline-block}
+.day span:first-child::first-letter{text-transform:uppercase}
+.day .cd{font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}
+.day.now span:first-child{color:var(--acc)}
+.day.late span:first-child{color:var(--bad)}
+.tdr.ds{background:light-dark(hsl(var(--h) 85% 96%),hsl(var(--h) 30% 16%))}
+.tdr.ds .emo{width:34px;height:34px;margin:0 9px;background:light-dark(hsl(var(--h) 85% 90%),hsl(var(--h) 30% 24%))}
+.tdr.ds .pill{background:light-dark(hsl(var(--h) 60% 88%),hsl(var(--h) 30% 26%));color:light-dark(hsl(var(--h) 55% 26%),hsl(var(--h) 60% 85%))}
+.agenda .tdd{margin-top:26px}
 .wrap.ag .top{grid-template-columns:1fr auto}
 .wrap.ag .top h1{text-align:left;font-size:28px;font-weight:800;letter-spacing:-.01em;padding-left:4px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;gap:6px;background:var(--card2);border-top:1px solid var(--line);padding:6px 16px calc(6px + env(safe-area-inset-bottom))}
@@ -281,9 +283,9 @@ textarea{width:100%;border-radius:14px;border:1px solid var(--line);background:v
     <section class="right" id="ues"></section>
   </main>
   <main class="agenda" id="pgA" hidden>
-    <section><h2>À faire</h2><div class="card tdl" id="td"></div></section>
-    <section><h2>Prochains DS</h2><div class="recent" id="up"></div></section>
-    <section><details class="done tdd" id="tdd"><summary><span>Devoirs terminés</span><span class="pill ok" id="tdn"></span></summary><div id="tdf"></div></details></section>
+    <div id="days"></div>
+    <details class="done tdd" id="tdd"><summary><span>Devoirs terminés</span><span class="pill ok" id="tdn"></span></summary><div id="tdf"></div></details>
+    <section id="past" hidden><h2>DS passés</h2><p class="sub dbn">Touche un DS pour entrer ta note.</p><div class="card tdl" id="pastl"></div></section>
   </main>
   <footer class="foot"><span id="sync"></span></footer>
 </div>
@@ -422,8 +424,7 @@ function render(){
   const days=[...new Set(sorted.map(g=>g.d))];
   chartPts=days.map(d=>({d,v:avgOf(ues,sorted.filter(g=>g.d<=d),false)}));
   if(chartPts.length&&chartPts[chartPts.length-1].d<today())chartPts.push({d:today(),v:chartPts[chartPts.length-1].v});
-  renderTodo();
-  renderUpcoming();
+  renderAgenda();
   hero();
   draw();
   const debts=debtUes(cur);
@@ -583,7 +584,7 @@ function gradeForm(g,presetEc,o={}){
     if(kind==='up'){
       if(!t)t='DS '+(gsOf(EC[ec].ue).filter(x=>x.ec===ec).length+state.upcoming.filter(x=>x.ec===ec&&(!o.edit||x.id!==o.edit.id)).length+1);
       if(o.edit){Object.assign(state.upcoming.find(x=>x.id===o.edit.id)||{},{ec,t,d});toast('DS à venir modifié')}
-      else{state.upcoming.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ec,t,d});toast(t+' ajouté à tes DS à venir')}
+      else{state.upcoming.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ec,t,d});toast(t+' ajouté à ton agenda')}
       lastEc=ec;commit();
       if(again)gradeForm(null,ec,{kind:'up'});else closeSheet();
       return;
@@ -611,30 +612,40 @@ function gradeForm(g,presetEc,o={}){
 const daysTo=d=>Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5);
 const countdown=d=>{const n=daysTo(d);return n<0?'Passé : ajoute ta note':n===0?'Aujourd’hui':n===1?'Demain':'Dans '+n+' jours'};
 const tomorrow=()=>dOf(tOf(today())+DAY);
-/* ---------- Devoirs à faire (jamais comptés dans les moyennes) ---------- */
-function renderTodo(){
-  const all=state.todo.filter(x=>EC[x.ec].ue.prog===state.program||isDebt(EC[x.ec].ue)),list=all.filter(x=>!x.done).sort(byDate),fin=all.filter(x=>x.done).sort((a,b)=>a.done<b.done?1:a.done>b.done?-1:byDate(b,a));
-  const row=x=>{const ec=EC[x.ec],n=daysTo(x.d);return `<div class="tdr"><button class="tdc" data-tc="${esc(x.id)}" aria-label="${x.done?'Remettre à faire':'Marquer comme fait'} : ${esc(x.t)}"><i>${x.done?'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>':''}</i></button><button class="tdb" data-td="${esc(x.id)}"><span><b>${esc(x.t)}</b><small>${ec.ue.e} ${esc(ec.n)} · ${x.done?'fait le '+esc(fshort(x.done)):esc(fshort(x.d))}</small></span>${x.done?'':`<span class="cd ${n<0?'low':''}">${n<0?'En retard':esc(countdown(x.d))}</span>`}</button></div>`};
+/* ---------- Agenda : devoirs (jamais comptés dans les moyennes) et DS, rangés jour par jour ---------- */
+const mine=ue=>ue.prog===state.program||isDebt(ue);
+const fday=s=>new Date(s+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function todoRow(x,late){
+  const ec=EC[x.ec];
+  return `<div class="tdr"><button class="tdc" data-tc="${esc(x.id)}" aria-label="${x.done?'Remettre à faire':'Marquer comme fait'} : ${esc(x.t)}"><i>${x.done?'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5l3 3 6-7"/></svg>':''}</i></button><button class="tdb" data-td="${esc(x.id)}"><span><b>${esc(x.t)}</b><small>${ec.ue.e} ${esc(ec.n)}${x.done?' · fait le '+esc(fshort(x.done)):''}</small></span>${late?`<span class="cd low">${esc(fshort(x.d))}</span>`:''}</button></div>`;
+}
+const dsRow=(u,past)=>`<div class="tdr ds" style="--h:${u.ue.h}"><span class="emo" aria-hidden="true">${u.ue.e}</span><button class="tdb" ${u.at}><span><b>${esc(u.t)}</b><small>${esc(u.s)}</small></span>${past?`<span class="cd">${esc(fshort(u.d))}</span>`:`<span class="pill">${u.r?'Rattrapage':'DS'}</span>`}</button></div>`;
+function renderAgenda(){
+  const all=state.todo.filter(x=>mine(EC[x.ec].ue)),list=all.filter(x=>!x.done).sort(byDate),fin=all.filter(x=>x.done).sort((a,b)=>a.done<b.done?1:a.done>b.done?-1:byDate(b,a));
+  const ds=state.upcoming.filter(u=>mine(EC[u.ec].ue)).map(u=>({d:u.d,at:`data-u="${esc(u.id)}"`,ue:EC[u.ec].ue,s:EC[u.ec].n,t:u.t}));
+  /* Rattrapage d'une dette : affiché jusqu'à ce qu'une note soit entrée à cette date ou après */
+  for(const ue of debtUes(0)){const d=state.debts[ue.id].r;if(d&&!gsOf(ue).some(g=>g.d>=d))ds.push({d,at:`data-ue="${ue.id}"`,ue,s:'Rattrapage de la dette',t:ue.n,r:true})}
+  const now=today(),late=list.filter(x=>x.d<now),past=ds.filter(u=>u.d<now).sort((a,b)=>byDate(b,a));
+  const days=[...new Set([...list,...ds].map(x=>x.d).filter(d=>d>=now))].sort();
+  let out=late.length?`<h2 class="day late"><span>En retard</span></h2><div class="card tdl">${late.map(x=>todoRow(x,true)).join('')}</div>`:'';
+  for(const d of days){
+    const n=daysTo(d);
+    out+=`<h2 class="day ${n===0?'now':''}"><span>${n===0?'Aujourd’hui':n===1?'Demain':esc(fday(d))}</span><span class="cd">${n<2?esc(fday(d)):esc(countdown(d))}</span></h2><div class="card tdl">${ds.filter(u=>u.d===d).map(u=>dsRow(u)).join('')}${list.filter(x=>x.d===d).map(x=>todoRow(x)).join('')}</div>`;
+  }
+  $('days').innerHTML=out||`<div class="empty">${fin.length||past.length?'Rien de prévu pour le moment.':'Rien de prévu. Ajoute un devoir ou un DS avec le bouton +'}</div>`;
   const urg=list.filter(x=>daysTo(x.d)<=1).length;$('bdg').hidden=!urg;$('bdg').textContent=urg;$('bdg').setAttribute('aria-label',urg+(urg>1?' devoirs urgents':' devoir urgent'));
-  $('td').innerHTML=list.length?list.map(row).join(''):`<div class="empty">${fin.length?'Rien à faire pour le moment, bravo !':'Aucun devoir. Ajoute-en un avec le bouton +'}</div>`;
-  $('tdd').hidden=!fin.length;$('tdn').textContent=fin.length;$('tdf').innerHTML=fin.map(row).join('');
+  $('tdd').hidden=!fin.length;$('tdn').textContent=fin.length;$('tdf').innerHTML=fin.map(x=>todoRow(x)).join('');
+  $('past').hidden=!past.length;$('pastl').innerHTML=past.map(u=>dsRow(u,true)).join('');
 }
 function checkTodo(id){
   const x=state.todo.find(y=>y.id===id);if(!x)return;
   const was=x.done,set=v=>{const y=state.todo.find(z=>z.id===id);if(y){y.done=v;commit()}};
-  set(was?null:today());toast(was?'Devoir remis dans « À faire »':'Devoir terminé, bravo !',()=>set(was));
+  set(was?null:today());toast(was?'Devoir remis dans ton agenda':'Devoir terminé, bravo !',()=>set(was));
 }
 function dropTodo(id,msg){
   const x=state.todo.find(y=>y.id===id);if(!x)return;
   state.todo=state.todo.filter(y=>y.id!==id);commit();
   toast(msg,()=>{state.todo.push(x);commit()});
-}
-function renderUpcoming(){
-  const list=state.upcoming.filter(u=>EC[u.ec]&&(isDebt(EC[u.ec].ue)||EC[u.ec].ue.prog===state.program)).map(u=>({d:u.d,at:`data-u="${esc(u.id)}"`,ue:EC[u.ec].ue,s:EC[u.ec].n,t:u.t}));
-  /* Rattrapage d'une dette : affiché jusqu'à ce qu'une note soit entrée à cette date ou après */
-  for(const ue of debtUes(0)){const d=state.debts[ue.id].r;if(d&&!gsOf(ue).some(g=>g.d>=d))list.push({d,at:`data-ue="${ue.id}"`,ue,s:ue.n,t:'Rattrapage de la dette'})}
-  list.sort(byDate);
-  $('up').innerHTML=list.map(u=>`<button class="rc upc ${daysTo(u.d)<0?'late':''}" ${u.at} style="--h:${u.ue.h}"><div class="s">${u.ue.e} ${esc(u.s)}</div><div class="t">${esc(u.t)}</div><div class="d">${esc(fdate(u.d))}</div><div class="v cd">${esc(countdown(u.d))}</div></button>`).join('')||'<div class="empty">Aucun DS prévu. Ajoute-le avec le bouton +</div>';
 }
 function upSheet(id){
   const u=state.upcoming.find(x=>x.id===id);if(!u)return;const ec=EC[u.ec];
@@ -685,7 +696,7 @@ function ecSheet(id){
 
 const OLDERR='Entre une note entre 0 et 9,99. À 10 ou plus, l’UE est validée : ce n’est pas une dette.';
 function setOld(id,txt){const t=String(txt).trim(),v=t===''?null:num(t);if(v!==null&&!(v>=0&&v<10))return false;state.debts[id].old=v;commit();return true}
-function setResit(id,v){state.debts[id].r=v||null;commit();toast(v?'Rattrapage ajouté à tes prochains DS':'Date de rattrapage retirée')}
+function setResit(id,v){state.debts[id].r=v||null;commit();toast(v?'Rattrapage ajouté à ton agenda':'Date de rattrapage retirée')}
 function debtUeSheet(ue){
   const gs=gsOf(ue),i=debtInfo(ue,gs);
   const msg=i.now==null?`Dette à repasser : à 10 ou plus cette année, tu récupères ses ${ue.ects} ECTS.`:i.best>=10?`Dette rattrapée : ses ${ue.ects} ECTS sont récupérés.`:`Toujours en dette : il faut au moins 10 pour récupérer ses ${ue.ects} ECTS.`;
@@ -693,7 +704,7 @@ function debtUeSheet(ue){
   <div class="big ${i.best!=null&&i.best<10?'low':''}">${fmt(i.best)}<small>/20</small></div><div class="sub">La meilleure des deux années est gardée</div><div class="note ${i.st[0]==='debt'?'bad':''}">${msg}</div>
   <div class="card" style="padding:4px 12px"><table><thead><tr><th>EC</th><th class="n">Coef</th><th class="n">Moyenne</th></tr></thead><tbody>${ue.ecs.map(ec=>{const v=ecAvg(ec.id,gs);return `<tr><td>${esc(ec.n)}</td><td class="n">${ec.c}</td><td class="n ${v!=null&&v<10?'low':''}">${fmt(v)}</td></tr>`}).join('')}<tr><td><b>Cette année</b></td><td></td><td class="n"><b>${fmt(i.now)}</b></td></tr><tr><td><b>L’an dernier</b></td><td></td><td class="n"><b>${fmt(i.old)}</b></td></tr></tbody></table></div>
   <button class="primary" id="d-add" style="margin-top:14px">Ajouter une note</button>
-  <form id="d-rf" novalidate style="margin-top:16px"><label>Date du rattrapage (s’affiche dans « Prochains DS »)<input id="d-r" type="date" value="${esc(state.debts[ue.id].r||'')}"></label></form>
+  <form id="d-rf" novalidate style="margin-top:16px"><label>Date du rattrapage (s’affiche dans l’Agenda)<input id="d-r" type="date" value="${esc(state.debts[ue.id].r||'')}"></label></form>
   <form id="df" novalidate><div class="inl"><label>Moyenne de l’UE l’an dernier (facultatif)<input id="d-o" inputmode="decimal" placeholder="Ex. 8,5" value="${i.old!=null?fnum(i.old):''}"></label><button>OK</button></div><p class="err" id="d-err"></p></form>
   <button class="danger" id="d-x">Retirer de mes dettes</button>`);
   $('df').addEventListener('submit',e=>{e.preventDefault();if(!setOld(ue.id,$('d-o').value)){$('d-err').textContent=OLDERR;return}debtUeSheet(ue);toast('Note de l’an dernier enregistrée')});
