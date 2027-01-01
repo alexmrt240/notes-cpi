@@ -110,6 +110,7 @@ h2{font-size:17px;margin:22px 4px 10px;font-weight:700}
 .done summary::-webkit-details-marker{display:none}
 .done .ueh{padding:8px 0}
 .ec.kept .eca{color:var(--mut)}
+.dbn{margin:-6px 4px 14px}
 .mm{display:block;margin:4px auto 8px;text-align:center}
 .mmu{padding:6px 14px;margin-bottom:10px}
 .mme{border-top:1px solid var(--line);padding-left:10px}
@@ -318,7 +319,9 @@ const rel=s=>{const d=Math.round((new Date(today()+'T12:00')-new Date(s+'T12:00'
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],kept:{ue:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ue)||{}).filter(([k,v])=>UE[k]&&v===true)),ec:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ec)||{}).filter(([k,v])=>EC[k]&&isFinite(v)&&v>=0&&v<=20).map(([k,v])=>[k,+v]))},upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v]))});
+/* Début de l'année scolaire en cours (1er août) : sépare les notes de l'an dernier de celles de cette année */
+const yearStart=()=>{const d=new Date();return (d.getMonth()>=7?d.getFullYear():d.getFullYear()-1)+'-08-01'};
+const clean=d=>({program:PROGRAMS[d&&d.program]?d.program:'CPI1',name:typeof(d&&d.name)==='string'?d.name.slice(0,40):'',grades:Array.isArray(d&&d.grades)?d.grades.filter(g=>g&&EC[g.ec]&&isFinite(g.n)&&g.s>0&&isFinite(g.c)).map(g=>({id:String(g.id),ec:String(g.ec),t:String(g.t||'DS').slice(0,40),n:+g.n,s:+g.s,c:+g.c,d:/^\d{4}-\d\d-\d\d$/.test(g.d)?g.d:today(),at:+g.at||0})):[],kept:{ue:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ue)||{}).filter(([k,v])=>UE[k]&&v===true)),ec:Object.fromEntries(Object.entries((d&&d.kept&&d.kept.ec)||{}).filter(([k,v])=>EC[k]&&isFinite(v)&&v>=0&&v<=20).map(([k,v])=>[k,+v]))},upcoming:Array.isArray(d&&d.upcoming)?d.upcoming.filter(u=>u&&EC[u.ec]&&/^\d{4}-\d\d-\d\d$/.test(u.d)).map(u=>({id:String(u.id),ec:String(u.ec),t:String(u.t||'DS').slice(0,40),d:u.d})):[],ratt:Object.fromEntries(Object.entries((d&&d.ratt)||{}).filter(([k,v])=>UE[k]&&isFinite(v)).map(([k,v])=>[k,+v])),debts:Object.fromEntries(Object.entries((d&&d.debts)||{}).filter(([k,v])=>UE[k]&&v&&typeof v==='object').map(([k,v])=>[k,{old:typeof v.old==='number'&&v.old>=0&&v.old<10?v.old:null,from:/^\d{4}-\d\d-\d\d$/.test(v.from)?v.from:yearStart()}]))});
 let state=clean({});
 const m=new Date().getMonth();
 let cur=1;
@@ -331,10 +334,17 @@ function setProgram(){
 let query='',lastEc=null,lastDate=null,chartPts=[];
 const newIds=new Set();
 
-const isKept=id=>state.kept.ec[id]!=null&&!state.kept.ue[EC[id].ue.id];
-const ueDone=ue=>!!state.kept.ue[ue.id];
+/* Dettes : UE de la formation précédente à repasser. Elles ne comptent jamais dans les moyennes ni les ECTS de l'année. */
+const PREV={CPI2:'CPI1'};
+const isDebt=ue=>ue.prog===PREV[state.program]&&!!state.debts[ue.id];
+const semOf=ec=>isDebt(ec.ue)?ec.sem+2:ec.sem;
+const debtUes=k=>Object.values(UE).filter(ue=>isDebt(ue)&&(k===0||ue.sem+2===k));
+const gsOf=ue=>state.grades.filter(g=>EC[g.ec].ue.id===ue.id&&(!isDebt(ue)||g.d>=state.debts[ue.id].from));
+const debtInfo=(ue,gs=gsOf(ue))=>{const old=state.debts[ue.id].old,now=ueAvg(ue,gs),best=now==null?old:old==null?now:Math.max(old,now);return {old,now,best,st:now==null?['wait','À repasser']:best>=10?['ok','Rattrapée']:['debt','Dette']}};
+const isKept=id=>!isDebt(EC[id].ue)&&state.kept.ec[id]!=null&&!state.kept.ue[EC[id].ue.id];
+const ueDone=ue=>!isDebt(ue)&&!!state.kept.ue[ue.id];
 const ecAvg=(id,gs)=>{if(isKept(id))return state.kept.ec[id];let s=0,c=0;for(const g of gs)if(g.ec===id){s+=g.n/g.s*20*g.c;c+=g.c}return c?s/c:null};
-const ueAvg=(ue,gs,useR=true)=>{if(ueDone(ue))return null;if(useR&&!ue.tp&&state.ratt[ue.id]!=null)return state.ratt[ue.id];let s=0,c=0;for(const ec of ue.ecs){const a=ecAvg(ec.id,gs);if(a!=null){s+=a*ec.c;c+=ec.c}}return c?s/c:null};
+const ueAvg=(ue,gs,useR=true)=>{if(ueDone(ue))return null;if(useR&&!ue.tp&&!isDebt(ue)&&state.ratt[ue.id]!=null)return state.ratt[ue.id];let s=0,c=0;for(const ec of ue.ecs){const a=ecAvg(ec.id,gs);if(a!=null){s+=a*ec.c;c+=ec.c}}return c?s/c:null};
 const curUes=(k=cur)=>k===0?Object.values(SEMS).flat():SEMS[k];
 const avgOf=(ues,gs,useR=true)=>{let s=0,c=0;for(const ue of ues){const a=ueAvg(ue,gs,useR);if(a!=null){s+=a*ue.ects;c+=ue.ects}}return c?s/c:null};
 const semGrades=s=>state.grades.filter(g=>EC[g.ec]&&(s===0?EC[g.ec].ue.prog===state.program:EC[g.ec].sem==s));
@@ -357,6 +367,11 @@ function hero(){
   $('gsub').textContent=at?'Glisse pour voyager dans le temps, relâche pour revenir à aujourd’hui':!all.length?'Ajoute ta première note avec le bouton +':chartPts.length>1?'Pondérée par les ECTS · glisse sur la courbe pour remonter le temps':'Pondérée par les crédits ECTS de chaque UE';
   $('kpis').innerHTML=`<div class="kpi"><b>${ects}/${ues.reduce((t,u)=>t+u.ects,0)}</b><span>ECTS acquis</span></div><div class="kpi"><b>${okN}/${ues.length}</b><span>UE validées</span></div><div class="kpi"><b class="${debt?'low':''}">${debt}</b><span>UE en dette</span></div>`;
 }
+function ecRow(ec,gs){
+  const eg=gs.filter(g=>g.ec===ec.id).sort(byDate),ea=ecAvg(ec.id,gs);
+  if(isKept(ec.id))return `<div class="ec kept"><button class="ecm" data-ec="${ec.id}"><span><b>${esc(ec.n)}</b><small>EC ${ec.id} · coef ${ec.c} · <span class="pill wait">conservé de l’an dernier</span></small></span><span class="eca ${ea<10?'low':''}">${fmt(ea)}</span></button></div>`;
+  return `<div class="ec"><button class="ecm" data-ec="${ec.id}"><span><b>${esc(ec.n)}</b><small>EC ${ec.id} · coef ${ec.c} · ${eg.length?eg.length+(eg.length>1?' notes':' note'):'aucune note'}</small></span><span class="eca ${ea!=null&&ea<10?'low':''}">${fmt(ea)}</span></button>${eg.length?`<div class="chips">${eg.map(g=>`<button class="chip ${g.n/g.s*20<10?'low':''}" data-g="${esc(g.id)}" aria-label="Modifier ${esc(g.t)}">${esc(g.t)} · <b>${fnum(g.n)}${g.s!=20?'/'+fnum(g.s):''}</b> <span>${esc(fshort(g.d))}</span></button>`).join('')}</div>`:''}</div>`;
+}
 function render(){
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s==cur));
   const gs=semGrades(cur),ues=curUes();
@@ -367,7 +382,8 @@ function render(){
   renderUpcoming();
   hero();
   draw();
-  const rec=sorted.slice().reverse().slice(0,10);
+  const debts=debtUes(cur);
+  const rec=sorted.concat(debts.flatMap(ue=>gsOf(ue))).sort(byDate).reverse().slice(0,10);
   $('recent').innerHTML=rec.length?rec.map(g=>{const ec=EC[g.ec];return `<button class="rc" data-g="${esc(g.id)}" style="--h:${ec.ue.h}"><div class="s">${ec.ue.e} ${esc(ec.n)}</div><div class="t">${esc(g.t)}</div><div class="d">${esc(rel(g.d))}</div><div class="v">${fnum(g.n)}<small>/${fnum(g.s)}</small></div></button>`}).join(''):'<div class="empty">Aucune note pour ce semestre. Appuie sur + pour ajouter ton premier DS.</div>';
   const q=norm(query.trim());
   let out='',lastSem=null;const done=[];
@@ -380,15 +396,23 @@ function render(){
     const a=ueAvg(ue,gs),[sc,sl]=status(a),hasR=!ue.tp&&state.ratt[ue.id]!=null;
     out+=`<section class="ue" style="--h:${ue.h}"><button class="ueh" data-ue="${ue.id}"><span class="emo">${ue.e}</span><span class="uet"><b>${esc(ue.n)}</b><small>UE ${ue.id} <span class="pill ${sc}">${sl} · ${ue.ects} ECTS</span>${hasR?'<span class="pill wait">après rattrapage</span>':''}</small></span><span class="avg ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></span></button><div class="card ecs">`;
     for(const ec of ecs){
-      const eg=gs.filter(g=>g.ec===ec.id).sort(byDate),ea=ecAvg(ec.id,gs);
-      if(isKept(ec.id)){out+=`<div class="ec kept"><button class="ecm" data-ec="${ec.id}"><span><b>${esc(ec.n)}</b><small>EC ${ec.id} · coef ${ec.c} · <span class="pill wait">conservé de l’an dernier</span></small></span><span class="eca ${ea<10?'low':''}">${fmt(ea)}</span></button></div>`;continue}
-      out+=`<div class="ec"><button class="ecm" data-ec="${ec.id}"><span><b>${esc(ec.n)}</b><small>EC ${ec.id} · coef ${ec.c} · ${eg.length?eg.length+(eg.length>1?' notes':' note'):'aucune note'}</small></span><span class="eca ${ea!=null&&ea<10?'low':''}">${fmt(ea)}</span></button>${eg.length?`<div class="chips">${eg.map(g=>`<button class="chip ${g.n/g.s*20<10?'low':''}" data-g="${esc(g.id)}" aria-label="Modifier ${esc(g.t)}">${esc(g.t)} · <b>${fnum(g.n)}${g.s!=20?'/'+fnum(g.s):''}</b> <span>${esc(fshort(g.d))}</span></button>`).join('')}</div>`:''}</div>`;
+      out+=ecRow(ec,gs);
     }
     out+='</div></section>';
   }
+  const dh=debts.map(ue=>{
+    const gs=gsOf(ue),ueHit=!q||norm(ue.n+' ue dette '+ue.id).includes(q);
+    const ecs=ue.ecs.filter(ec=>ueHit||norm(ec.n+' '+ec.id).includes(q)||gs.some(g=>g.ec===ec.id&&norm(g.t).includes(q)));
+    if(!ecs.length)return '';
+    const i=debtInfo(ue,gs);
+    return `<section class="ue" style="--h:${ue.h}"><button class="ueh" data-ue="${ue.id}"><span class="emo">${ue.e}</span><span class="uet"><b>${esc(ue.n)}</b><small>UE ${ue.id} <span class="pill ${i.st[0]}">${i.st[1]} · ${ue.ects} ECTS</span>${i.old!=null?`<span>l’an dernier : ${fmt(i.old)}</span>`:''}</small></span><span class="avg ${i.best!=null&&i.best<10?'low':''}">${fmt(i.best)}<small>/20</small></span></button><div class="card ecs">${ecs.map(ec=>ecRow(ec,gs)).join('')}</div></section>`;
+  }).join('');
+  if(dh){const t=debts.reduce((a,u)=>a+u.ects,0),ok=debts.reduce((a,u)=>a+(debtInfo(u).best>=10?u.ects:0),0);out+=`<h2 class="semh"><span>Dettes de ${PROGRAMS[PREV[state.program]].label}</span><span>${ok}/${t}<small> ECTS rattrapés</small></span></h2><p class="sub dbn">À part : elles ne comptent pas dans ta moyenne de ${PROGRAMS[state.program].label}.</p>${dh}`}
   if(done.length&&!q)out+=`<details class="done"><summary><span>Déjà validées l’an dernier</span><span class="pill ok">${done.length} UE · ${done.reduce((t,u)=>t+u.ects,0)} ECTS</span></summary>${done.map(ue=>`<button class="ueh" data-ue="${ue.id}" style="--h:${ue.h}"><span class="emo">${ue.e}</span><span class="uet"><b>${esc(ue.n)}</b><small>UE ${ue.id}${cur===0?' · '+semName(ue.sem):''} · ${ue.ects} ECTS</small></span><span class="pill ok">Validée</span></button>`).join('')}</details>`;
+  if(PREV[state.program])out+=`<button class="link mm" id="dbBtn">Mes dettes : choisir les UE de ${PROGRAMS[PREV[state.program]].label} à repasser</button>`;
   out+=`<button class="link mm" id="mmBtn">Redoublement : choisir les UE et EC déjà validés</button>`;
   $('ues').innerHTML=out||'<div class="empty">Rien ne correspond à ta recherche.</div>';
+  $('dbBtn')&&($('dbBtn').onclick=()=>debtSheet());
   $('mmBtn')&&($('mmBtn').onclick=()=>mattersSheet());
 }
 
@@ -463,13 +487,13 @@ function gradeForm(g,presetEc,o={}){
   const isNew=!g,P=PROGRAMS[state.program],keys=Object.keys(SEMS).map(Number);
   let kind=o.kind||'note';
   const item=o.edit||o.from||null;
-  const sem=g?EC[g.ec].sem:presetEc?EC[presetEc].sem:cur;
+  const sem=g?semOf(EC[g.ec]):presetEc?semOf(EC[presetEc]):cur;
   const semList=sem===0?keys:[sem];
   const avail=ec=>ec.id===(g&&g.ec)||(!ueDone(EC[ec.id].ue)&&!isKept(ec.id));
   const firstEc=semList.flatMap(k=>SEMS[k].flatMap(u=>u.ecs)).find(avail);
   const first=(firstEc||SEMS[semList[0]][0].ecs[0]).id;
-  const ecId=g?g.ec:(presetEc||(lastEc&&EC[lastEc]&&semList.includes(EC[lastEc].sem)&&avail(EC[lastEc])?lastEc:first));
-  const opts=semList.map(k=>SEMS[k].filter(ue=>ue.ecs.some(avail)).map(ue=>`<optgroup label="${semList.length>1?P.names[k]+' · ':''}UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.filter(avail).map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('')).join('');
+  const ecId=g?g.ec:(presetEc||(lastEc&&EC[lastEc]&&semList.includes(semOf(EC[lastEc]))&&avail(EC[lastEc])?lastEc:first));
+  const opts=semList.map(k=>SEMS[k].filter(ue=>ue.ecs.some(avail)).map(ue=>`<optgroup label="${semList.length>1?P.names[k]+' · ':''}UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.filter(avail).map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('')).join('')+debtUes(sem).map(ue=>`<optgroup label="Dette · UE ${ue.id} · ${esc(ue.n)}">${ue.ecs.map(ec=>`<option value="${ec.id}" ${ec.id===ecId?'selected':''}>${esc(ec.n)} (coef ${ec.c})</option>`).join('')}</optgroup>`).join('');
   const t0=g?g.t:item?item.t:'',d0=g?g.d:item?item.d:(lastDate||today());
   const title=!isNew?'Modifier la note':o.edit?'Modifier le DS à venir':o.from?'Entrer ma note':'Ajouter';
   openSheet(`<div class="sh"><div><h3>${title}</h3><p>${P.label} · ${semName(sem)}</p></div><button class="x" data-close>Fermer</button></div>
@@ -491,7 +515,7 @@ function gradeForm(g,presetEc,o={}){
     const ec=$('f-ec').value,d=$('f-d').value||today();
     let t=$('f-t').value.trim();
     if(kind==='up'){
-      if(!t)t='DS '+(state.grades.filter(x=>x.ec===ec).length+state.upcoming.filter(x=>x.ec===ec&&(!o.edit||x.id!==o.edit.id)).length+1);
+      if(!t)t='DS '+(gsOf(EC[ec].ue).filter(x=>x.ec===ec).length+state.upcoming.filter(x=>x.ec===ec&&(!o.edit||x.id!==o.edit.id)).length+1);
       if(o.edit){Object.assign(state.upcoming.find(x=>x.id===o.edit.id)||{},{ec,t,d});toast('DS à venir modifié')}
       else{state.upcoming.push({id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ec,t,d});toast(t+' ajouté à tes DS à venir')}
       lastEc=ec;commit();
@@ -499,9 +523,9 @@ function gradeForm(g,presetEc,o={}){
       return;
     }
     const n=num($('f-n').value),s=num($('f-s').value),c=num($('f-c').value);
-    const err=!isFinite(n)?'Entre ta note.':!(s>0)?'Le barème doit être supérieur à 0.':n<0||n>s?'La note doit être entre 0 et '+fnum(s)+'.':!(c>=0)?'Le coefficient doit être positif.':'';
+    const err=!isFinite(n)?'Entre ta note.':!(s>0)?'Le barème doit être supérieur à 0.':n<0||n>s?'La note doit être entre 0 et '+fnum(s)+'.':!(c>=0)?'Le coefficient doit être positif.':isDebt(EC[ec].ue)&&d<state.debts[EC[ec].ue.id].from?'Pour une dette, entre seulement les DS de cette année (depuis le '+fdate(state.debts[EC[ec].ue.id].from)+').':'';
     if(err){$('f-err').textContent=err;return}
-    if(!t)t='DS '+(state.grades.filter(x=>x.ec===ec&&(!g||x.id!==g.id)).length+1);
+    if(!t)t='DS '+(gsOf(EC[ec].ue).filter(x=>x.ec===ec&&(!g||x.id!==g.id)).length+1);
     lastEc=ec;lastDate=d;
     if(isNew){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);newIds.add(id);state.grades.push({id,ec,t,n,s,c,d,at:Date.now()});toast('Note ajoutée en '+EC[ec].n)}
     else{Object.assign(state.grades.find(x=>x.id===g.id),{ec,t,n,s,c,d});toast('Note modifiée')}
@@ -520,7 +544,7 @@ function gradeForm(g,presetEc,o={}){
 const daysTo=d=>Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/864e5);
 const countdown=d=>{const n=daysTo(d);return n<0?'Passé : ajoute ta note':n===0?'Aujourd’hui':n===1?'Demain':'Dans '+n+' jours'};
 function renderUpcoming(){
-  const list=state.upcoming.filter(u=>EC[u.ec]&&(cur===0?EC[u.ec].ue.prog===state.program:EC[u.ec].sem==cur)).sort((a,b)=>a.d<b.d?-1:1);
+  const list=state.upcoming.filter(u=>EC[u.ec]&&(isDebt(EC[u.ec].ue)?cur===0||semOf(EC[u.ec])===cur:cur===0?EC[u.ec].ue.prog===state.program:EC[u.ec].sem==cur)).sort((a,b)=>a.d<b.d?-1:1);
   $('upw').hidden=!list.length;
   $('up').innerHTML=list.map(u=>{const ec=EC[u.ec],n=daysTo(u.d);return `<button class="rc upc ${n<0?'late':''}" data-u="${esc(u.id)}" style="--h:${ec.ue.h}"><div class="s">${ec.ue.e} ${esc(ec.n)}</div><div class="t">${esc(u.t)}</div><div class="d">${esc(fdate(u.d))}</div><div class="v cd">${esc(countdown(u.d))}</div></button>`}).join('');
 }
@@ -539,8 +563,8 @@ function upSheet(id){
 function needed(ec){
   const ue=EC[ec].ue;
   if(isKept(ec)||ueDone(ue))return null;
-  if(!ue.tp&&state.ratt[ue.id]!=null)return null;
-  const gs=semGrades(ue.sem),f=x=>ueAvg(ue,gs.concat([{ec,n:x,s:20,c:1}]),false);
+  if(!ue.tp&&!isDebt(ue)&&state.ratt[ue.id]!=null)return null;
+  const gs=gsOf(ue),f=x=>ueAvg(ue,gs.concat([{ec,n:x,s:20,c:1}]),false);
   if(f(0)>=10)return 'Même avec 0 au prochain DS de cet EC, ton UE resterait à 10 ou plus.';
   if(f(20)<10)return 'Même un 20/20 au prochain DS de cet EC ne suffirait pas à remonter l’UE à 10. Il faudra compter sur les autres EC.';
   let a=0,b=20;for(let i=0;i<30;i++){const mid=(a+b)/2;f(mid)>=10?b=mid:a=mid}
@@ -549,7 +573,7 @@ function needed(ec){
 
 function ecSheet(id){
   if(isKept(id)){const ec=EC[id];openSheet(`<div class="sh"><div><h3>${ec.ue.e} ${esc(ec.n)}</h3><p>UE ${ec.ue.id} · EC ${ec.id} · coef ${ec.c}</p></div><button class="x" data-close>Fermer</button></div><div class="big">${fmt(state.kept.ec[id])}<small>/20</small></div><div class="note">EC conservé de l’an dernier : cette note compte dans la moyenne de l’UE, sans DS à repasser.</div><button class="primary ghostb" id="ecMM">Modifier dans « Redoublement »</button>`);$('ecMM').onclick=()=>mattersSheet();return}
-  const ec=EC[id],gs=semGrades(ec.sem),eg=gs.filter(g=>g.ec===id).sort(byDate),a=ecAvg(id,gs),nd=needed(id);
+  const ec=EC[id],debt=isDebt(ec.ue),gs=debt?gsOf(ec.ue):semGrades(ec.sem),eg=gs.filter(g=>g.ec===id).sort(byDate),a=ecAvg(id,gs),nd=needed(id);
   openSheet(`<div class="sh"><div><h3>${ec.ue.e} ${esc(ec.n)}</h3><p>UE ${ec.ue.id} · EC ${ec.id} · coef ${ec.c}</p></div><button class="x" data-close>Fermer</button></div>
   <div class="big ${a!=null&&a<10?'low':''}">${fmt(a)}<small>/20</small></div><div class="sub">Moyenne de l’EC (moyenne des DS pondérée par leur coef)</div>
   ${eg.length?`<div class="card gl">${eg.map(g=>{const v=g.n/g.s*20;return `<button class="gr" data-g="${esc(g.id)}"><span><b>${esc(g.t)}</b><br><small>${esc(fdate(g.d))} · coef ${fnum(g.c)}${g.s!=20?' · '+fmt(v)+'/20':''}</small></span><span class="gv ${v<10?'low':''}">${fnum(g.n)}<small>/${fnum(g.s)}</small></span><span class="bar"><i class="${v<10?'low':''}" style="width:${Math.max(2,v*5)}%"></i></span></button>`}).join('')}</div>`:'<div class="empty" style="margin:12px 0">Aucune note dans cet EC pour l’instant.</div>'}
@@ -564,14 +588,48 @@ function ecSheet(id){
     if(!(n>=0&&n<=20)||!(c>=0)){$('s-out').innerHTML='<p class="sub" style="margin:0 0 10px">Teste une note pour voir son effet. Rien n’est enregistré.</p>';return}
     const h=gs.concat([{ec:id,n,s:20,c,d:today()}]),ue=ec.ue,su=SEMS[ec.sem];
     const row=(l,a,b,extra='')=>`<div class="simr"><span>${l}</span><span><span class="was">${fmt(a)}</span> → <b class="${b!=null&&b<10?'low':''}">${fmt(b)}</b>${extra}</span></div>`;
-    const ub=ueAvg(ue,h),ua=ueAvg(ue,gs),[sc,sl]=status(ub);
-    $('s-out').innerHTML=row('EC',a,ecAvg(id,h))+row('UE '+ue.id,ua,ub,` <span class="pill ${sc}">${sl}</span>`)+row('Moyenne '+semName(ec.sem),avgOf(su,gs),avgOf(su,h))+(!ue.tp&&state.ratt[ue.id]!=null?'<p class="sub">Une note de rattrapage est enregistrée pour cette UE : elle reste prioritaire.</p>':'')+`<button type="button" class="primary ghostb" id="s-save" style="margin-bottom:8px">Enregistrer cette note pour de vrai</button>`;
+    const ub=ueAvg(ue,h),ua=ueAvg(ue,gs),[sc,sl]=debt?debtInfo(ue,h).st:status(ub);
+    $('s-out').innerHTML=row('EC',a,ecAvg(id,h))+row('UE '+ue.id,ua,ub,` <span class="pill ${sc}">${sl}</span>`)+(debt?'':row('Moyenne '+semName(ec.sem),avgOf(su,gs),avgOf(su,h)))+(!ue.tp&&!debt&&state.ratt[ue.id]!=null?'<p class="sub">Une note de rattrapage est enregistrée pour cette UE : elle reste prioritaire.</p>':'')+`<button type="button" class="primary ghostb" id="s-save" style="margin-bottom:8px">Enregistrer cette note pour de vrai</button>`;
     $('s-save').onclick=()=>gradeForm(null,id,{n,c});
   };
   $('sf').addEventListener('input',sim);$('sf').addEventListener('submit',e=>e.preventDefault());
 }
 
+const OLDERR='Entre une note entre 0 et 9,99. À 10 ou plus, l’UE est validée : ce n’est pas une dette.';
+function setOld(id,txt){const t=String(txt).trim(),v=t===''?null:num(t);if(v!==null&&!(v>=0&&v<10))return false;state.debts[id].old=v;commit();return true}
+function debtUeSheet(ue){
+  const gs=gsOf(ue),i=debtInfo(ue,gs);
+  const msg=i.now==null?`Dette à repasser : à 10 ou plus cette année, tu récupères ses ${ue.ects} ECTS.`:i.best>=10?`Dette rattrapée : ses ${ue.ects} ECTS sont récupérés.`:`Toujours en dette : il faut au moins 10 pour récupérer ses ${ue.ects} ECTS.`;
+  openSheet(`<div class="sh"><div><h3>${ue.e} ${esc(ue.n)}</h3><p>Dette de ${PROGRAMS[ue.prog].label} · UE ${ue.id} · ${PROGRAMS[ue.prog].names[ue.sem]} · ${ue.ects} ECTS</p></div><button class="x" data-close>Fermer</button></div>
+  <div class="big ${i.best!=null&&i.best<10?'low':''}">${fmt(i.best)}<small>/20</small></div><div class="sub">La meilleure des deux années est gardée</div><div class="note ${i.st[0]==='debt'?'bad':''}">${msg}</div>
+  <div class="card" style="padding:4px 12px"><table><thead><tr><th>EC</th><th class="n">Coef</th><th class="n">Moyenne</th></tr></thead><tbody>${ue.ecs.map(ec=>{const v=ecAvg(ec.id,gs);return `<tr><td>${esc(ec.n)}</td><td class="n">${ec.c}</td><td class="n ${v!=null&&v<10?'low':''}">${fmt(v)}</td></tr>`}).join('')}<tr><td><b>Cette année</b></td><td></td><td class="n"><b>${fmt(i.now)}</b></td></tr><tr><td><b>L’an dernier</b></td><td></td><td class="n"><b>${fmt(i.old)}</b></td></tr></tbody></table></div>
+  <form id="df" novalidate style="margin-top:16px"><div class="inl"><label>Moyenne de l’UE l’an dernier (facultatif)<input id="d-o" inputmode="decimal" placeholder="Ex. 8,5" value="${i.old!=null?fnum(i.old):''}"></label><button>OK</button></div><p class="err" id="d-err"></p></form>
+  <button class="danger" id="d-x">Retirer de mes dettes</button>`);
+  $('df').addEventListener('submit',e=>{e.preventDefault();if(!setOld(ue.id,$('d-o').value)){$('d-err').textContent=OLDERR;return}debtUeSheet(ue);toast('Note de l’an dernier enregistrée')});
+  $('d-x').onclick=()=>{const was=state.debts[ue.id];delete state.debts[ue.id];commit();closeSheet();toast('UE '+ue.id+' retirée de tes dettes',()=>{state.debts[ue.id]=was;commit()})};
+}
+function debtSheet(){
+  const P=PROGRAMS[PREV[state.program]];if(!P)return;
+  const body=Object.keys(P.sems).map(Number).map(k=>`<h2>${P.names[k]}<span class="sub"> · à repasser pendant le ${PROGRAMS[state.program].names[k+2]}</span></h2>`+P.sems[k].map(ue=>{
+    const d=state.debts[ue.id];
+    return `<div class="card mmu" style="--h:${ue.h}"><label class="sw"><span><b>${ue.e} ${esc(ue.n)}</b><small>UE ${ue.id} · ${ue.ects} ECTS · à repasser</small></span><input type="checkbox" data-du="${ue.id}" ${d?'checked':''}><i></i></label>${d?`<label class="mmn">Ta moyenne de l’an dernier (/20, facultatif)<input inputmode="decimal" placeholder="Ex. 8,5" data-dn="${ue.id}" value="${d.old!=null?fnum(d.old):''}"></label>`:''}</div>`}).join('')).join('');
+  openSheet(`<div class="sh"><div><h3>Mes dettes de ${P.label}</h3><p>Coche les UE que tu repasses cette année</p></div><button class="x" data-close>Fermer</button></div>
+  <div class="note">Tu repasses <b>toute l’UE</b> en même temps que les ${P.label}, et la <b>meilleure moyenne</b> des deux années est gardée. Tes dettes ne comptent pas dans ta moyenne de ${PROGRAMS[state.program].label}.</div>
+  <form id="dbf" novalidate>${body}</form>`);
+  $('dbf').addEventListener('change',e=>{
+    const t=e.target,id=t.dataset.du;
+    if(id){
+      if(t.checked){const from=yearStart(),a=ueAvg(UE[id],state.grades.filter(g=>g.d<from));state.debts[id]={old:a!=null&&a<10?Math.floor(a*100+1e-9)/100:null,from}}
+      else{const was=state.debts[id];delete state.debts[id];toast('UE '+id+' retirée de tes dettes',()=>{state.debts[id]=was;commit();if($('dbf'))debtSheet()})}
+      const y=sheet.scrollTop;commit();debtSheet();sheet.scrollTop=y;return;
+    }
+    if(t.dataset.dn){const ok=setOld(t.dataset.dn,t.value);if(ok)toast('Note de l’an dernier enregistrée');else toast(OLDERR)}
+  });
+  $('dbf').addEventListener('submit',e=>e.preventDefault());
+}
+
 function ueSheet(id){
+  if(isDebt(UE[id])){debtUeSheet(UE[id]);return}
   if(ueDone(UE[id])){const ue=UE[id];openSheet(`<div class="sh"><div><h3>${ue.e} ${esc(ue.n)}</h3><p>UE ${ue.id} · ${PROGRAMS[ue.prog].names[ue.sem]} · ${ue.ects} ECTS</p></div><button class="x" data-close>Fermer</button></div><div class="note">UE validée l’an dernier : ses ${ue.ects} ECTS sont acquis et elle n’entre pas dans tes moyennes de cette année.</div><button class="primary ghostb" id="ueUndo">Je repasse cette UE cette année</button>`);$('ueUndo').onclick=()=>{delete state.kept.ue[id];commit();ueSheet(id);toast('UE remise dans tes matières')};return}
   const ue=UE[id],gs=semGrades(ue.sem),raw=ueAvg(ue,gs,false),a=ueAvg(ue,gs),[sc]=status(a),r=state.ratt[id];
   const msg=a==null?`Pas encore de note : les ${ue.ects} ECTS seront acquis si la moyenne de l’UE atteint 10.`:a>=10?`Moyenne ≥ 10 : les ${ue.ects} ECTS sont acquis.`:`Moyenne < 10 : les ${ue.ects} ECTS ne sont pas acquis (dette).`;
@@ -651,6 +709,7 @@ function setSheet(){
   <div class="sl">Apparence</div><div class="opt" id="o-mode">${MODES.map(([k,l])=>`<button data-m="${k}" aria-pressed="${prefs.mode===k}">${l}</button>`).join('')}</div>
   <div class="sl">Police</div><div class="opt optg" id="o-font">${FONTS.map(f=>{loadFont(f);return `<button data-f="${f[0]}" aria-pressed="${prefs.font===f[0]}" style="font-family:'${f[0]}',sans-serif"><span class="aa">Aa</span><small>${f[1]}</small></button>`}).join('')}</div>
   <div class="sl">Taille du texte</div><div class="opt" id="o-z">${SIZES.map(([z,l])=>`<button data-z="${z}" aria-pressed="${prefs.z===z}" aria-label="${l}"><span class="aa" style="font-size:${Math.round(15*z)}px">Aa</span><small>${l}</small></button>`).join('')}</div>
+  ${PREV[state.program]?`<div class="sl">Dettes</div><button class="primary ghostb" id="o-db" style="margin:8px 0 18px">Choisir les UE de ${PROGRAMS[PREV[state.program]].label} à repasser</button>`:''}
   <div class="sl">Redoublement</div><button class="primary ghostb" id="o-mm" style="margin:8px 0 18px">Choisir les UE et EC déjà validés</button>
   <div class="sl">Mes données</div>
   <div class="opt"><button id="o-exp">Exporter</button><button id="o-imp">Importer</button></div>
@@ -663,9 +722,10 @@ function setSheet(){
   $('o-font').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.font=b.dataset.f;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
   $('o-mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.mode=b.dataset.m;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
   $('o-z').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.z=+b.dataset.z;ls.set('cpi-prefs',prefs);applyPrefs();setSheet()};
+  if($('o-db'))$('o-db').onclick=()=>debtSheet();
   $('o-mm').onclick=()=>mattersSheet();
   $('o-exp').onclick=()=>{
-    const blob=new Blob([JSON.stringify({app:'notes-cpi',v:1,program:state.program,grades:state.grades,ratt:state.ratt},null,1)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify({app:'notes-cpi',v:1,program:state.program,grades:state.grades,ratt:state.ratt,debts:state.debts},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='notes-cpi-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Fichier de sauvegarde créé');
   };
@@ -687,7 +747,7 @@ function importText(txt){
   const c=clean({...d,program:d.program||state.program});
   const have=new Set(state.grades.map(g=>g.id));let n=0;
   for(const g of c.grades)if(!have.has(g.id)){state.grades.push(g);n++}
-  Object.assign(state.ratt,c.ratt);commit();closeSheet();
+  Object.assign(state.ratt,c.ratt);Object.assign(state.debts,c.debts);commit();closeSheet();
   toast(n?n+(n>1?' notes importées':' note importée'):'Aucune nouvelle note à importer');
 }
 
@@ -702,7 +762,7 @@ function commit(){
   clearTimeout(deb);deb=setTimeout(()=>{
     if(!ref)return;
     localDirty=false;
-    fb.F.setDoc(ref,{program:state.program,name:state.name,grades:state.grades,upcoming:state.upcoming,kept:state.kept,ratt:state.ratt,updated:fb.F.serverTimestamp()})
+    fb.F.setDoc(ref,{program:state.program,name:state.name,grades:state.grades,upcoming:state.upcoming,kept:state.kept,ratt:state.ratt,debts:state.debts,updated:fb.F.serverTimestamp()})
       .catch(err=>setSync(err&&err.code==='permission-denied'?'Enregistrement refusé : les règles Firestore doivent être mises à jour':'Enregistrement impossible : vérifie ta connexion'));
   },350);
 }

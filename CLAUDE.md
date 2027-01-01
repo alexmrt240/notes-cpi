@@ -25,6 +25,7 @@ Il y a un document par utilisateur, `users/{uid}`, que seul cet utilisateur peut
 - `upcoming` : `[{id, ec, t, d}]` (DS à venir).
 - `ratt` : `{ueId: note}` (note de session 2, qui remplace la moyenne de l'UE).
 - `kept` : `{ue: {ueId: true}, ec: {ecId: note}}` (redoublement : UE validées l'an dernier, EC conservés avec leur note).
+- `debts` : `{ueId: {old, from}}` (dettes de CPI 1 repassées en CPI 2). `old` est la moyenne de l'UE l'an dernier (ou `null`), `from` le début de l'année scolaire : les notes de l'UE datées d'avant sont celles de l'an dernier et sont ignorées.
 - `updated` : un `serverTimestamp`.
 
 Tout ce qui est lu passe par `clean()`, qui valide et nettoie les données. Les règles Firestore ne filtrent plus les champs, donc on peut en ajouter sans modifier les règles.
@@ -42,6 +43,7 @@ Elles sont définies dans `PROGRAMS`, avec `CPI1_SEMS` (semestres 1 et 2) et `CP
 - **Rattrapage :** toute l'UE est repassée, sauf si elle a des TP. La note de session 2 remplace la moyenne de l'UE.
 - **Moyenne du semestre et moyenne annuelle (onglet « Année ») :** pondérées par les ECTS. Alexandre ne veut **pas** de fonction d'objectifs : la moyenne générale compte peu dans la formation.
 - **Redoublement :** une UE validée compte ses ECTS comme acquis et est exclue des moyennes. Un EC conservé utilise la note de l'an dernier à la place de ses DS.
+- **Dettes (CPI 2 seulement) :** l'élève passé en CPI 2 repasse toute l'UE de CPI 1, en même temps que les CPI 1 : une UE du S1 s'affiche dans l'onglet S3, une UE du S2 dans l'onglet S4. La meilleure des deux moyennes d'UE (an dernier ou cette année) est gardée. Les dettes ne comptent **ni** dans les moyennes **ni** dans les ECTS de CPI 2.
 
 ## Fonctions existantes
 - Inscription et connexion, mot de passe oublié, suppression du compte.
@@ -52,6 +54,7 @@ Elles sont définies dans `PROGRAMS`, avec `CPI1_SEMS` (semestres 1 et 2) et `CP
 - Fiche EC : simulateur « Et si… ? » et note nécessaire pour que l'UE atteigne 10.
 - Fiche UE : rattrapage et « déjà validée ».
 - Feuille « Redoublement ».
+- Feuille « Mes dettes » (CPI 2), section « Dettes de CPI 1 » et fiche de dette.
 - Réglages : apparence (auto, clair, sombre), police (6 choix), taille du texte (zoom), export et import JSON.
 - Recherche, annulation après suppression.
 - « Enregistrer et ajouter une autre », date du DS mémorisée pendant la saisie.
